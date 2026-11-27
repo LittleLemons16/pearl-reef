@@ -184,7 +184,7 @@ textarea{width:100%;height:90px;border-radius:12px;border:2px solid #9ccbe8;padd
 <script>
 'use strict';
 /* ===================== BASICS ===================== */
-const VERSION='2.3.2';
+const VERSION='2.4';
 const SAVE_KEY='pearlreef_save_v2';
 const $=s=>document.querySelector(s);
 const now=()=>Date.now();
@@ -404,6 +404,7 @@ function drawMermaid(c,x,y,s,d,t,o={}){
   if(d.fx&&!o.flat){const ac=d.fx==='rainbow'?'#ffb3ec':d.fx==='stars'?'#fff3a0':d.fx==='glow'?'#a8a0ff':d.fx==='gold'?'#ffd84a':d.fx==='frost'?'#c8f6ff':d.fx==='pearl'?'#ffffff':'#ffc3e1';
     const g=c.createRadialGradient(0,-10,4,0,-10,66);g.addColorStop(0,rgba(ac,.35+.12*Math.sin(t*3)));g.addColorStop(1,rgba(ac,0));c.fillStyle=g;c.fillRect(-68,-76,136,136)}
   // ---------- HAIR (back) ----------
+  c.save();c.translate(0,-31);c.scale(.76,.76);c.translate(0,27);
   const hg=c.createLinearGradient(0,-52,0,14);hg.addColorStop(0,hairL);hg.addColorStop(.5,hair);hg.addColorStop(1,hairD);c.fillStyle=hg;
   c.beginPath();
   if(L.hs===0){c.moveTo(-12,-44);c.bezierCurveTo(-16,-28,-15+hairSw*2,-8,-12+hairSw*3,8);c.quadraticCurveTo(0,4,12+hairSw*3,8);c.bezierCurveTo(15+hairSw*2,-8,16,-28,12,-44)}
@@ -414,6 +415,10 @@ function drawMermaid(c,x,y,s,d,t,o={}){
   else{c.moveTo(-11,-42);c.quadraticCurveTo(-13,-32,-8,-27);c.lineTo(8,-27);c.quadraticCurveTo(13,-32,11,-42)}
   c.arc(0,-41,12.4,0,Math.PI,true);c.fill();
   if(L.hs===5){c.beginPath();c.arc(0,-55,7,0,7);c.fill();c.fillStyle=hairL;c.beginPath();c.arc(-2,-57,2.5,0,7);c.fill()}
+  {const endY=L.hs===0||L.hs===1?7:L.hs===2?14:L.hs===4?-26:-30;c.lineCap='round';
+   for(let i=-4;i<=4;i++){c.strokeStyle=i%2?rgba(hairD,.3):rgba(hairL,.28);c.lineWidth=i%2?.8:.55;c.beginPath();c.moveTo(i*2,-50);
+     if(L.hs===2)c.quadraticCurveTo(i*2-5+hairSw*2,-20,i*1.5-12+hairSw*4,endY+i);else c.quadraticCurveTo(i*2.7+hairSw,-30,i*2.4+hairSw*2.4,endY-Math.abs(i)*.6);c.stroke()}}
+  c.restore();
   // ---------- TAIL ----------
   const N=14,pts=[];for(let i=0;i<=N;i++){const u=i/N;const cx2=tx*u*u+2.2*Math.sin(u*Math.PI)*(L.pose===1?-1:1);const cy2=-3+u*50;const w=u<.2?9.5+u*12:11.9*Math.pow(1-(u-.2)/.8,.8)+1.6;pts.push([cx2,cy2,w])}
   const tailPath=()=>{c.beginPath();pts.forEach(([px,py,w],i)=>i?c.lineTo(px-w,py):c.moveTo(px-w,py));for(let i=pts.length-1;i>=0;i--){const[px,py,w]=pts[i];c.lineTo(px+w,py)}c.closePath()};
@@ -430,11 +435,11 @@ function drawMermaid(c,x,y,s,d,t,o={}){
   c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=.7;for(const a of[-1,1])for(let i=0;i<3;i++){c.beginPath();c.moveTo(a*1.5,3);c.quadraticCurveTo(a*(6+i*4),6+i,a*(9+i*4.5),11+i*2.4);c.stroke()}c.restore();
   if(L.frill){c.fillStyle=rgba(L.fin,.85);for(const a of[-1,1]){c.beginPath();c.moveTo(a*9,1);c.quadraticCurveTo(a*17,2+sw,a*15,9);c.quadraticCurveTo(a*12,5,a*9,6);c.fill()}}
   // ---------- BODY ----------
-  c.lineCap='round';c.strokeStyle=skin;c.lineWidth=3.4;
-  const arm=(a,raise)=>{c.beginPath();c.moveTo(a*7.5,-25);if(raise){const w2=Math.sin(t*4+ph)*2;c.quadraticCurveTo(a*14,-30,a*13+w2,-42)}else if(L.pose===1&&a>0){c.quadraticCurveTo(a*15,-17,a*9.5,-6)}else c.quadraticCurveTo(a*12.5,-15+sw,a*10.5+sw*.6,-5);c.stroke()};
+  c.lineCap='round';c.strokeStyle=darken(skin,.06);c.lineWidth=3;
+  const arm=(a,raise)=>{c.beginPath();c.moveTo(a*8.6,-26);if(raise){const w2=Math.sin(t*4+ph)*2;c.quadraticCurveTo(a*15,-31,a*13.5+w2,-43)}else if(L.pose===1&&a>0){c.quadraticCurveTo(a*16,-17,a*10,-6)}else c.quadraticCurveTo(a*13.2,-15+sw,a*11+sw*.6,-4);c.stroke();c.strokeStyle=rgba(lighten(skin,.25),.5);c.lineWidth=1;c.stroke();c.strokeStyle=darken(skin,.06);c.lineWidth=3};
   arm(-1,false);arm(1,L.pose===2&&!o.sleep);
   const bg2=c.createLinearGradient(-8,0,8,0);bg2.addColorStop(0,darken(skin,.08));bg2.addColorStop(.5,skin);bg2.addColorStop(1,darken(skin,.1));c.fillStyle=bg2;
-  c.beginPath();c.moveTo(-7.5,-28);c.quadraticCurveTo(-8.5,-17,-6.3,-9);c.quadraticCurveTo(-9.5,-4,-9.5,-1);c.lineTo(9.5,-1);c.quadraticCurveTo(9.5,-4,6.3,-9);c.quadraticCurveTo(8.5,-17,7.5,-28);c.closePath();c.fill();
+  c.beginPath();c.moveTo(-9,-27.5);c.quadraticCurveTo(-3,-30,0,-30);c.quadraticCurveTo(3,-30,9,-27.5);c.quadraticCurveTo(8.3,-17,6.1,-9);c.quadraticCurveTo(9.5,-4,9.5,-1);c.lineTo(-9.5,-1);c.quadraticCurveTo(-9.5,-4,-6.1,-9);c.quadraticCurveTo(-8.3,-17,-9,-27.5);c.closePath();c.fill();c.strokeStyle=rgba(darken(skin,.25),.35);c.lineWidth=.5;c.beginPath();c.moveTo(-5.5,-27.2);c.quadraticCurveTo(-3,-26.2,-1,-27);c.moveTo(5.5,-27.2);c.quadraticCurveTo(3,-26.2,1,-27);c.stroke();
   c.fillStyle=darken(skin,.12);ell(c,0,-8,.6,.8);c.fill();
   // waist band
   c.fillStyle=lighten(tc[0],.35);c.beginPath();c.moveTo(-9.8,-3);c.quadraticCurveTo(0,1,9.8,-3);c.lineTo(10,.5);c.quadraticCurveTo(0,4.5,-10,.5);c.fill();
@@ -445,29 +450,31 @@ function drawMermaid(c,x,y,s,d,t,o={}){
   else{[-3.8,3.8].forEach(sx=>star5(c,sx,-19,4.6,topC));c.fillStyle=rgba('#ffffff',.5);ell(c,-3.8,-19.5,1,1);c.fill();ell(c,3.8,-19.5,1,1);c.fill()}
   if(L.neck){c.fillStyle='#fffaf0';for(let i=-3;i<=3;i++){ell(c,i*1.6,-27+Math.abs(i)*-.35+1.2,.9,.9);c.fill()}}
   // ---------- HEAD ----------
-  c.fillStyle=skin;c.fillRect(-2.4,-31,4.8,5);
+  {const ng=c.createLinearGradient(-2.4,0,2.4,0);ng.addColorStop(0,darken(skin,.15));ng.addColorStop(.5,skin);ng.addColorStop(1,darken(skin,.12));c.fillStyle=ng;c.fillRect(-2.2,-33,4.4,6.5)}
+  c.save();c.translate(0,-31);c.scale(.76,.76);c.translate(0,27);
   if(L.ears){c.fillStyle=lighten(L.fin,.1);for(const a of[-1,1]){c.beginPath();c.moveTo(a*9.5,-38);c.lineTo(a*16,-44);c.lineTo(a*14,-38);c.lineTo(a*16,-34);c.closePath();c.fill()}}
-  c.fillStyle=skin;c.beginPath();c.moveTo(-10.3,-40);c.bezierCurveTo(-10.6,-31,-5,-27,0,-26.6);c.bezierCurveTo(5,-27,10.6,-31,10.3,-40);c.bezierCurveTo(10,-50,-10,-50,-10.3,-40);c.fill();
+  {const fg2=c.createRadialGradient(-1.5,-37,2,0,-37,12.5);fg2.addColorStop(0,lighten(skin,.1));fg2.addColorStop(.7,skin);fg2.addColorStop(1,darken(skin,.16));c.fillStyle=fg2}c.beginPath();c.moveTo(-10,-40);c.bezierCurveTo(-10.2,-32,-5.5,-27.2,0,-26.4);c.bezierCurveTo(5.5,-27.2,10.2,-32,10,-40);c.bezierCurveTo(9.8,-50.5,-9.8,-50.5,-10,-40);c.fill();c.fillStyle=rgba(darken(skin,.3),.18);c.beginPath();c.moveTo(-9.6,-36);c.quadraticCurveTo(-8.6,-30,-4,-27.6);c.quadraticCurveTo(-7.5,-31,-7.8,-36);c.fill();c.beginPath();c.moveTo(9.6,-36);c.quadraticCurveTo(8.6,-30,4,-27.6);c.quadraticCurveTo(7.5,-31,7.8,-36);c.fill();
   // eyes
   for(const a of[-1,1]){const ex=a*4,ey=-36.5;
     if(o.sleep){c.strokeStyle='#2a2140';c.lineWidth=1.1;c.beginPath();c.arc(ex,ey,2,.15*Math.PI,.85*Math.PI);c.stroke();continue}
-    c.fillStyle='#fff';ell(c,ex,ey,2.3,2.4);c.fill();
+    {const es=c.createLinearGradient(0,ey-4,0,ey);es.addColorStop(0,rgba(L.accCol,0));es.addColorStop(1,rgba(darken(L.accCol,.1),.22));c.fillStyle=es;c.beginPath();c.moveTo(ex-3,ey);c.quadraticCurveTo(ex,ey-4.2,ex+3,ey);c.fill()}c.save();c.beginPath();c.moveTo(ex-2.7,ey+.2);c.quadraticCurveTo(ex-.4,ey-2.6,ex+2.7,ey-.1);c.quadraticCurveTo(ex+.2,ey+2.3,ex-2.7,ey+.2);c.fillStyle='#fbfbff';c.fill();c.clip();
     const ig=c.createRadialGradient(ex,ey+.5,.2,ex,ey+.3,1.9);ig.addColorStop(0,lighten(L.eye,.45));ig.addColorStop(1,L.eye);c.fillStyle=ig;ell(c,ex+.1*a,ey+.2,1.65,1.95);c.fill();
-    c.fillStyle='#1a1430';ell(c,ex+.1*a,ey+.45,.85,.95);c.fill();c.fillStyle='#fff';ell(c,ex-.45,ey+.05,.55,.5);c.fill();ell(c,ex+.6,ey+1.1,.28,.28);c.fill();c.fillStyle=darken(skin,.04);c.beginPath();c.moveTo(ex-2.8,ey-.2);c.quadraticCurveTo(ex,ey-1.5,ex+2.8,ey-.2);c.lineTo(ex+2.8,ey-3.2);c.lineTo(ex-2.8,ey-3.2);c.closePath();c.fill();
+    c.fillStyle='#1a1430';ell(c,ex+.1*a,ey+.45,.85,.95);c.fill();c.fillStyle='#fff';ell(c,ex-.45,ey+.05,.55,.5);c.fill();ell(c,ex+.6,ey+1.1,.28,.28);c.fill();c.restore();c.fillStyle=darken(skin,.04);c.beginPath();c.moveTo(ex-2.8,ey-.2);c.quadraticCurveTo(ex,ey-1.5,ex+2.8,ey-.2);c.lineTo(ex+2.8,ey-3.2);c.lineTo(ex-2.8,ey-3.2);c.closePath();c.fill();
     c.strokeStyle='#241a2e';c.lineWidth=1.05;c.beginPath();c.moveTo(ex-2.5,ey-.15);c.quadraticCurveTo(ex,ey-1.45,ex+2.5,ey-.15);c.stroke();c.strokeStyle=rgba(darken(skin,.35),.5);c.lineWidth=.5;c.beginPath();c.moveTo(ex-2.1,ey-1.4);c.quadraticCurveTo(ex,ey-2.5,ex+2.1,ey-1.4);c.stroke();c.strokeStyle='#241a2e';c.lineWidth=1;
     c.beginPath();c.moveTo(ex+a*2.4,ey-.3);c.lineTo(ex+a*3.3,ey-1.1);c.stroke();
     c.strokeStyle=hairD;c.lineWidth=.8;c.beginPath();if(o.sad){c.moveTo(ex-a*2.1,ey-3.4);c.quadraticCurveTo(ex,ey-4.5,ex+a*2,ey-4.3)}else{c.moveTo(ex-a*2,ey-3.7);c.quadraticCurveTo(ex,ey-4.7,ex+a*2.3,ey-3.7)}c.stroke()}
-  c.fillStyle='rgba(255,110,140,.32)';ell(c,-6.8,-32.4,2.2,1.4);c.fill();ell(c,6.8,-32.4,2.2,1.4);c.fill();
-  c.strokeStyle=darken(skin,.2);c.lineWidth=.7;c.beginPath();c.moveTo(-.4,-34);c.quadraticCurveTo(.6,-32.6,-.2,-32.2);c.stroke();
-  c.fillStyle=L.lips;if(o.sad){c.beginPath();c.ellipse(0,-29.4,1.6,.8,0,Math.PI,0);c.fill()}else{c.beginPath();c.moveTo(-2.2,-30.2);c.quadraticCurveTo(-1,-31,0,-30.5);c.quadraticCurveTo(1,-31,2.2,-30.2);c.quadraticCurveTo(0,-28.4,-2.2,-30.2);c.fill();c.fillStyle='rgba(255,255,255,.5)';ell(c,.6,-29.6,.6,.3);c.fill()}
+  c.fillStyle='rgba(240,110,130,.2)';ell(c,-6.4,-32.6,2.4,1.5);c.fill();ell(c,6.4,-32.6,2.4,1.5);c.fill();
+  c.strokeStyle=rgba(darken(skin,.3),.55);c.lineWidth=.55;c.beginPath();c.moveTo(.6,-37);c.quadraticCurveTo(1.1,-34.5,1.3,-33.3);c.stroke();c.beginPath();c.moveTo(-1.5,-32.6);c.quadraticCurveTo(0,-31.9,1.5,-32.6);c.stroke();c.fillStyle=rgba(lighten(skin,.4),.6);ell(c,-.3,-34.6,.45,1.2);c.fill();
+  if(o.sad){c.fillStyle=L.lips;c.beginPath();c.ellipse(0,-29.4,1.6,.8,0,Math.PI,0);c.fill()}else{c.fillStyle=darken(L.lips,.12);c.beginPath();c.moveTo(-2.6,-30.1);c.quadraticCurveTo(-1.2,-31.2,0,-30.6);c.quadraticCurveTo(1.2,-31.2,2.6,-30.1);c.quadraticCurveTo(0,-29.7,-2.6,-30.1);c.fill();c.fillStyle=L.lips;c.beginPath();c.moveTo(-2.4,-30);c.quadraticCurveTo(0,-29.6,2.4,-30);c.quadraticCurveTo(0,-27.9,-2.4,-30);c.fill();c.fillStyle='rgba(255,255,255,.55)';ell(c,.5,-29.1,.7,.3);c.fill();c.strokeStyle=rgba(darken(L.lips,.4),.5);c.lineWidth=.35;c.beginPath();c.moveTo(-2.4,-30);c.quadraticCurveTo(0,-29.7,2.4,-30);c.stroke()}
   // ---------- HAIR (front) ----------
   c.fillStyle=hg;c.beginPath();
   if(L.hs===4||L.hs===0){c.moveTo(-11.8,-37);c.quadraticCurveTo(-9,-46,-1,-42.5);c.quadraticCurveTo(5,-46,11.8,-37);c.arc(0,-40.5,12.2,-.05,Math.PI+.05,true)}
   else if(L.hs===1||L.hs===2){c.moveTo(-12,-33);c.quadraticCurveTo(-11,-45,1,-44);c.quadraticCurveTo(-5,-41,-8,-34);c.closePath();c.fill();c.beginPath();c.moveTo(-3,-45);c.quadraticCurveTo(8,-46,12,-36);c.quadraticCurveTo(9,-41,2,-41.5);c.closePath();c.fill();c.beginPath();c.arc(0,-40.5,12.2,Math.PI*1.05,Math.PI*1.95)}
   else{c.moveTo(-11.5,-38);c.quadraticCurveTo(-6,-47,2,-44.5);c.quadraticCurveTo(-3,-43,-4.5,-40.5);c.quadraticCurveTo(3,-45.5,11.5,-38);c.arc(0,-40.5,12,-.1,Math.PI+.1,true)}
   c.fill();
-  c.strokeStyle=rgba('#ffffff',.3);c.lineWidth=1;c.beginPath();c.moveTo(-6,-49);c.quadraticCurveTo(-9,-44,-10,-38);c.stroke();c.beginPath();c.moveTo(3,-50.5);c.quadraticCurveTo(7,-48,8,-44);c.stroke();
-  if(L.hs===0||L.hs===1||L.hs===2){c.strokeStyle=hairD;c.lineWidth=2.4;for(const a of[-1,1]){c.beginPath();c.moveTo(a*10.5,-34);c.quadraticCurveTo(a*12+hairSw,-24,a*10+hairSw*2,-16);c.stroke()}}
+  c.lineCap='round';for(let i=-4;i<=4;i++){c.strokeStyle=i%2?rgba(hairD,.35):rgba(hairL,.3);c.lineWidth=.5;c.beginPath();c.moveTo(i*2,-51.5);c.quadraticCurveTo(i*2.8,-47,i*3.1+(i<0?-1:1),-41.5);c.stroke()}
+  c.strokeStyle=rgba(lighten(hair,.5),.45);c.lineWidth=1.2;c.beginPath();c.moveTo(-5,-49.5);c.quadraticCurveTo(-8,-46,-9,-42);c.stroke();
+  if(L.hs===0||L.hs===1||L.hs===2){c.fillStyle=hg;for(const a of[-1,1]){c.beginPath();c.moveTo(a*10.6,-38);c.quadraticCurveTo(a*13.2+hairSw,-27,a*11+hairSw*2,-14);c.quadraticCurveTo(a*9.6+hairSw*1.5,-16,a*9,-22);c.quadraticCurveTo(a*9.6,-30,a*8.6,-37);c.closePath();c.fill();c.strokeStyle=rgba(hairL,.45);c.lineWidth=.5;c.beginPath();c.moveTo(a*10.4,-34);c.quadraticCurveTo(a*11.8+hairSw,-26,a*10.4+hairSw*2,-17);c.stroke()}}
   // ---------- ACCESSORIES ----------
   const ac=L.accCol;
   if(L.acc===0){for(let i=0;i<5;i++){const a=i*Math.PI*2/5;c.fillStyle=ac;ell(c,8.5+Math.cos(a)*2.6,-46+Math.sin(a)*2.6,1.9,1.9);c.fill()}c.fillStyle='#fff3a0';ell(c,8.5,-46,1.3,1.3);c.fill()}
@@ -478,6 +485,7 @@ function drawMermaid(c,x,y,s,d,t,o={}){
   else if(L.acc===5){for(const[px,py,cc]of[[-9,-45,ac],[-6.5,-48.5,lighten(ac,.3)],[-11,-41.5,lighten(ac,.15)]]){c.fillStyle=cc;ell(c,px,py,2,2);c.fill();c.fillStyle='#fff';ell(c,px-.5,py-.5,.5,.5);c.fill()}}
   else{const gold=d.kind==='gilded'||d.fx==='gold'||d.fx==='stars';c.fillStyle=gold?'#ffd84a':'#fff3c8';c.strokeStyle='#d99a12';c.lineWidth=.7;c.beginPath();c.moveTo(-8,-47.5);c.lineTo(-6,-54);c.lineTo(-3,-49.5);c.lineTo(0,-57);c.lineTo(3,-49.5);c.lineTo(6,-54);c.lineTo(8,-47.5);c.quadraticCurveTo(0,-45.5,-8,-47.5);c.fill();c.stroke();
     c.fillStyle=d.kind==='limited'?'#ff5fa8':gold?'#ff6fa8':'#7fe3ff';ell(c,0,-51,1.4,1.4);c.fill();ell(c,-5.5,-50,.8,.8);c.fill();ell(c,5.5,-50,.8,.8);c.fill()}
+  c.restore();
   if(d.fx&&!o.flat){for(let i=0;i<4;i++){const a=t*.9+i*Math.PI/2,r=28+6*Math.sin(t*2+i);const col=d.fx==='petals'?'#ff9bd0':d.fx==='frost'?'#e8fbff':d.fx==='glow'?'#c9c2ff':d.fx==='gold'?'#fff1a0':'#fff7b0';star(c,Math.cos(a)*r,Math.sin(a)*r*1.2-10,2.4+Math.sin(t*5+i),col)}}
   c.restore()}
 function star5(c,x,y,r,col){c.fillStyle=col;c.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=i%2?r*.45:r;c.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}c.closePath();c.fill()}
@@ -929,7 +937,7 @@ function howtoHTML(){return`<div class="wn"><ul>
 <li>✨ <b>Rares & limited editions</b> — some only answer at night, in the morning or during a season. Check hints in the Mermaid Book.</li>
 <li>👑 <b>Gilded Summit</b> — the final challenge: 9 three-star realms and 45 mermaids.</li>
 <li>🖐️ Drag to look around, pinch or scroll to zoom.</li></ul></div>`}
-function wnHTML(){return`<div class="wn"><b>Version 2.3 — Mermaid Makeover 💄</b><ul><li>✨ Every mermaid has a brand-new look with pretty eyes and flowing hair</li><li>👑 Each one has her own hairstyle, crown, flowers or pearls</li><li>🧜‍♀️ Longer, shimmering tails with big flowing fins</li><li>💖 Close-up portraits so you can see every face</li></ul></div><div class="wn"><b>Version 2.2 — Always Up to Date ✨</b><ul><li>✨ New updates arrive by themselves — just open the game</li><li>💾 Everything you do is saved the moment you do it</li><li>🛟 An extra safety copy keeps your kingdom safe if anything goes wrong</li></ul></div><div class="wn"><b>Version 2.1 — Safe & Sound ☁️</b><ul><li>☁️ Your kingdom now saves to the cloud, so it's always there when you come back</li><li>📱 Play on any device and pick up right where you left off</li><li>💾 Menu shows whether your progress is saved</li></ul></div><div class="wn"><b>Version 2.0 — The Singing Update 🎶</b><ul>
+function wnHTML(){return`<div class="wn"><b>Version 2.4 — True Beauties 🌺</b><ul><li>🧜‍♀️ Mermaids look more lifelike with graceful, natural proportions</li><li>💄 Softly shaded faces, almond eyes with eyeshadow and fuller lips</li><li>💇‍♀️ Silky hair with flowing strands</li></ul></div><div class="wn"><b>Version 2.3 — Mermaid Makeover 💄</b><ul><li>✨ Every mermaid has a brand-new look with pretty eyes and flowing hair</li><li>👑 Each one has her own hairstyle, crown, flowers or pearls</li><li>🧜‍♀️ Longer, shimmering tails with big flowing fins</li><li>💖 Close-up portraits so you can see every face</li></ul></div><div class="wn"><b>Version 2.2 — Always Up to Date ✨</b><ul><li>✨ New updates arrive by themselves — just open the game</li><li>💾 Everything you do is saved the moment you do it</li><li>🛟 An extra safety copy keeps your kingdom safe if anything goes wrong</li></ul></div><div class="wn"><b>Version 2.1 — Safe & Sound ☁️</b><ul><li>☁️ Your kingdom now saves to the cloud, so it's always there when you come back</li><li>📱 Play on any device and pick up right where you left off</li><li>💾 Menu shows whether your progress is saved</li></ul></div><div class="wn"><b>Version 2.0 — The Singing Update 🎶</b><ul>
 <li>🎶 Call new mermaids by having two sing a duet at the Singing Summit</li>
 <li>🌈 73 mermaids to find — mix 8 colors, plus rares, seasonal specials and golden Gilded mermaids</li>
 <li>💖 Every mermaid has 4 wishes — make them all come true to see her ecstatic</li>
