@@ -184,7 +184,7 @@ textarea{width:100%;height:90px;border-radius:12px;border:2px solid #9ccbe8;padd
 <script>
 'use strict';
 /* ===================== BASICS ===================== */
-const VERSION='2.0';
+const VERSION='2.1';
 const SAVE_KEY='pearlreef_save_v2';
 const $=s=>document.querySelector(s);
 const now=()=>Date.now();
@@ -329,7 +329,20 @@ function rollPrefs(m){const d=MER[m.type];const lim=Math.max(4,(isSp(d)?8:d.r+1)
   m.dislike=pickR(STD.filter(k=>k!==m.type&&k!==m.like));
   const rr=Math.random(),bias=isSp(d)?.25:d.r*.025;const tier=rr<.08+bias?2:rr<.38+bias?1:0;
   m.tkid=pickR(TRINKETS.filter(t=>t.r===tier)).id;m.tk=false}
-function save(){if(!S)return;S.last=now();try{localStorage.setItem(SAVE_KEY,JSON.stringify(S))}catch(e){}}
+let LOCAL_OK=true,CLOUD={ref:null,ok:false,state:'checking',lastStr:'',busy:false};
+function save(force){if(!S)return;S.last=now();const str=JSON.stringify(S);try{localStorage.setItem(SAVE_KEY,str);LOCAL_OK=localStorage.getItem(SAVE_KEY)===str}catch(e){LOCAL_OK=false}
+  if(force)cloudSave(str)}
+async function cloudSave(str){if(!CLOUD.ok||!CLOUD.ref||CLOUD.busy)return;str=str||JSON.stringify(S);if(str===CLOUD.lastStr)return;CLOUD.busy=true;
+  try{await CLOUD.ref.set({t:S.last,v:2,s:str});CLOUD.lastStr=str;CLOUD.state='on'}catch(e){if(e&&(e.code==='invalid_argument'||e.code==='revoked'||e.code==='not_granted'||e.code==='capability_disabled')){CLOUD.ok=false;CLOUD.state='off'}}
+  CLOUD.busy=false}
+function withTimeout(p,ms){return Promise.race([p,new Promise((_,rj)=>setTimeout(()=>rj({code:'timeout'}),ms))])}
+async function cloudInit(hadLocal){try{if(!window.claude||!claude.use){CLOUD.state='off';return}
+  const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);if(!db||!user){CLOUD.state='off';return}
+  const id=await user.id();if(!id){CLOUD.state='off';return}
+  CLOUD.ref=db.doc('data/users/'+id+'/save');const snap=await withTimeout(CLOUD.ref.get(),10000);CLOUD.ok=true;CLOUD.state='on';
+  if(snap.exists){const d=snap.data();let cs=null;try{cs=JSON.parse(d.s)}catch(e){}
+    if(cs&&cs.v===2&&cs.realms&&(!hadLocal||(d.t||0)>(S.last||0)+2000)){S=cs;CLOUD.lastStr=d.s;applyOffline();swim.clear();if(RV)closeRealm();updHud();try{localStorage.setItem(SAVE_KEY,d.s)}catch(e){}toast('☁️ Your kingdom was loaded from the cloud!','gold');return}}
+  await cloudSave()}catch(e){CLOUD.state=CLOUD.ok?'on':'off'}}
 function load(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return false;const d=JSON.parse(raw);if(!d||d.v!==2||!d.realms)return false;S=d;S.st=S.st||{};S.claimed=S.claimed||{};S.ex=S.ex||[];S.arr=S.arr||[];S.bag=S.bag||{decor:{},tk:{}};return true}catch(e){return false}}
 const st=k=>S.st[k]||0;
 function stAdd(k,n=1){S.st[k]=(S.st[k]||0)+n}
@@ -728,8 +741,8 @@ const ACT={
   whatsnew:()=>openModal("What's new",wnHTML,{push:true}),
   backup:()=>openBackup(),
   copySave:()=>{const t=$('#saveOut');t.select();try{navigator.clipboard.writeText(t.value).then(()=>toast('Save code copied 📋','good'),()=>{document.execCommand('copy');toast('Save code copied 📋','good')})}catch(e){document.execCommand('copy');toast('Save code copied 📋','good')}},
-  loadSave:()=>{try{const txt=$('#saveIn').value.trim();const d=JSON.parse(decodeURIComponent(escape(atob(txt))));if(!d||d.v!==2)throw 0;S=d;save();swim.clear();closeModal();if(RV)closeRealm();toast('🌊 Your reef was loaded!','gold')}catch(e){toast('That save code didn\'t work','bad')}},
-  reset:()=>{if(UI.confirm!=='reset'){UI.confirm='reset';renderPanel();return}localStorage.removeItem(SAVE_KEY);newGame();swim.clear();closeModal();if(RV)closeRealm();cam.x=750;cam.y=0;clampCam();toast('A brand new reef awaits 🌊')},
+  loadSave:()=>{try{const txt=$('#saveIn').value.trim();const d=JSON.parse(decodeURIComponent(escape(atob(txt))));if(!d||d.v!==2)throw 0;S=d;save(true);swim.clear();closeModal();if(RV)closeRealm();toast('🌊 Your reef was loaded!','gold')}catch(e){toast('That save code didn\'t work','bad')}},
+  reset:()=>{if(UI.confirm!=='reset'){UI.confirm='reset';renderPanel();return}try{localStorage.removeItem(SAVE_KEY)}catch(e){}newGame();save(true);swim.clear();closeModal();if(RV)closeRealm();cam.x=750;cam.y=0;clampCam();toast('A brand new reef awaits 🌊')},
   viewType:d=>openTypeInfo(d.t),
   goStore:d=>{UI.storeTab=d.v;openStore()}};
 
@@ -826,6 +839,7 @@ function openMenu(){openModal('Menu',()=>{const dr=dailyReady();return`<button c
   <button class="btn wide p" data-a="collectAll">🪙 Collect all & wake everyone</button>
   <div class="row"><div class="info"><div class="t">🔊 Sound effects</div></div><button class="btn ${S.sound?'':'r'} sm" data-a="toggle" data-k="sound">${S.sound?'On':'Off'}</button></div>
   <div class="row"><div class="info"><div class="t">🎵 Music</div></div><button class="btn ${S.music?'':'r'} sm" data-a="toggle" data-k="music">${S.music?'On':'Off'}</button></div>
+  <div class="row"><div class="info"><div class="t">${CLOUD.state==='on'?'☁️ Cloud save is on':LOCAL_OK?'📱 Saving on this device':'⚠️ Progress is not being saved'}</div><div class="s">${CLOUD.state==='on'?'Your kingdom is safely saved to your Claude account and follows you to any device.':CLOUD.state==='checking'?'Connecting to cloud save…':'Sign in to Claude to turn on cloud save. Use a Backup code to be extra safe.'}</div></div></div>
   <div class="row"><div class="info"><div class="t">💾 Backup / move to a new phone</div><div class="s">Copy a save code to keep your reef safe</div></div><button class="btn b sm" data-a="backup">Open</button></div>
   <div class="row"><div class="info"><div class="t">📖 How to play</div></div><button class="btn b sm" data-a="howto">Open</button></div>
   <div class="row"><div class="info"><div class="t">✨ What's new</div><div class="s">Version ${VERSION}</div></div><button class="btn b sm" data-a="whatsnew">Open</button></div>
@@ -844,7 +858,7 @@ function howtoHTML(){return`<div class="wn"><ul>
 <li>✨ <b>Rares & limited editions</b> — some only answer at night, in the morning or during a season. Check hints in the Mermaid Book.</li>
 <li>👑 <b>Gilded Summit</b> — the final challenge: 9 three-star realms and 45 mermaids.</li>
 <li>🖐️ Drag to look around, pinch or scroll to zoom.</li></ul></div>`}
-function wnHTML(){return`<div class="wn"><b>Version 2.0 — The Singing Update 🎶</b><ul>
+function wnHTML(){return`<div class="wn"><b>Version 2.1 — Safe & Sound ☁️</b><ul><li>☁️ Your kingdom now saves to the cloud, so it's always there when you come back</li><li>📱 Play on any device and pick up right where you left off</li><li>💾 Menu shows whether your progress is saved</li></ul></div><div class="wn"><b>Version 2.0 — The Singing Update 🎶</b><ul>
 <li>🎶 Call new mermaids by having two sing a duet at the Singing Summit</li>
 <li>🌈 73 mermaids to find — mix 8 colors, plus rares, seasonal specials and golden Gilded mermaids</li>
 <li>💖 Every mermaid has 4 wishes — make them all come true to see her ecstatic</li>
@@ -862,22 +876,25 @@ function updHud(){if(!S)return;$('#hCoins').textContent=fmt(S.coins);$('#hPearls
   const a=activeQ(),tip=$('#questTip');if(a.length&&!RV){tip.classList.add('on');tip.innerHTML=(Q[a[0]][1]()?'🏆 <b>Done!</b> ':'📜 ')+Q[a[0]][0]}else tip.classList.remove('on')}
 function accrue(dt){for(const ri of ownedRealms()){const rm=S.realms[ri],cap=CHEST[REALMS[ri].t];rm.coins=Math.min(cap,rm.coins+realmRate(ri)*dt);
   if(stars(ri)===3&&rm.pearls<3){rm.pt+=dt;while(rm.pt>=PEARL_EVERY&&rm.pearls<3){rm.pt-=PEARL_EVERY;rm.pearls++}}}}
-let last=performance.now(),hudT=0,saveT=0,exT=0,exNotified=new Set();
+let cloudT=0,last=performance.now(),hudT=0,saveT=0,exT=0,exNotified=new Set();
 function loop(ts){const dt=Math.min(.1,(ts-last)/1000);last=ts;const t=ts/1000;
   if(S){accrue(dt);if(RV)drawRV(t,dt);else drawWorld(t,dt);
     hudT+=dt;if(hudT>.35){hudT=0;updHud();if(RV)updRV();
       if(panel){let need=false;document.querySelectorAll('#mbody [data-end]').forEach(el=>{const left=+el.dataset.end-now();if(left<=0){if(!el.dataset.done){el.dataset.done=1;need=true}}else el.textContent=fmtT(left)});if(need)renderPanel()}}
     exT+=dt;if(exT>2){exT=0;for(const e of S.ex)if(now()>=e.end&&!exNotified.has(e.end+'_'+e.m)){exNotified.add(e.end+'_'+e.m);const m=S.m.find(x=>x.id===e.m);if(m)toast(`🧭 ${MER[m.type].name} is back from exploring! Open 🎒 Treasures`,'good')}}
-    saveT+=dt;if(saveT>5){saveT=0;save()}}
+    saveT+=dt;if(saveT>5){saveT=0;save();cloudT=(cloudT||0)+1;if(cloudT>=3){cloudT=0;cloudSave()}}}
   requestAnimationFrame(loop)}
 function applyOffline(){const el=(now()-S.last)/1000;if(el<30)return;const before={};let earned=0;
   // per-mermaid earnings respect sleep time
   for(const ri of ownedRealms()){const rm=S.realms[ri],sm=stars(ri),cap=CHEST[REALMS[ri].t];let add=0;for(const m of residents(ri)){if(m.away)continue;const awakeSec=Math.max(0,(Math.min(now(),m.awake)-S.last)/1000);add+=MER[m.type].income*mood(m).m*STARM[sm]/60*awakeSec}
     const b=rm.coins;rm.coins=Math.min(cap,rm.coins+add);earned+=rm.coins-b;if(sm===3){rm.pt+=Math.min(el,86400*3);while(rm.pt>=PEARL_EVERY&&rm.pearls<3){rm.pt-=PEARL_EVERY;rm.pearls++}}}
   S.last=now();if(earned>=1)setTimeout(()=>toast(`🌊 Welcome back! Your mermaids filled their chests with ${fmt(earned)} 🪙`,'gold'),900)}
-function boot(){resize();buildBg();initFx();const had=load();if(!had)newGame();else applyOffline();
+function boot(){try{localStorage.setItem('pr_t','1');LOCAL_OK=localStorage.getItem('pr_t')==='1'}catch(e){LOCAL_OK=false}resize();buildBg();initFx();const had=load();if(!had)newGame();else applyOffline();
   cam.z=clamp(W/1250,.3,1);cam.x=750;cam.y=0;clampCam();updHud();requestAnimationFrame(loop);
-  window.addEventListener('resize',resize);document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else if(S)applyOffline()});window.addEventListener('pagehide',save);
+  window.addEventListener('resize',resize);document.addEventListener('visibilitychange',()=>{if(document.hidden)save(true);else if(S)applyOffline()});window.addEventListener('pagehide',()=>save(true));
+  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+  setTimeout(()=>cloudInit(had),50);
+  setTimeout(()=>{if(CLOUD.state!=='on'&&!LOCAL_OK)toast('⚠️ This browser can\'t keep your progress. Use Menu → 💾 Backup to save it!','bad')},14000);
   const sc=$('#splashCanvas').getContext('2d');const t0=performance.now();(function sp(){if($('#splash').style.display==='none')return;const t=(performance.now()-t0)/1000;sc.clearRect(0,0,340,340);sc.save();sc.scale(2,2);drawMermaid(sc,85,92,1.2,MER.prisma,t,{});sc.restore();requestAnimationFrame(sp)})();
   $('#playBtn').onclick=()=>{audio();startMusic();SFX.magic();const s=$('#splash');s.style.opacity=0;setTimeout(()=>{s.style.display='none'},500);
     if(!had||S.tut){S.tut=false;openModal('Welcome to Pearl Reef! 🧜‍♀️',()=>`<div class="slots"><div class="slot"><img src="${portrait('red')}"></div><div style="font-size:28px">💕</div><div class="slot"><img src="${portrait('blue')}"></div></div><p style="font-weight:700;text-align:center">Meet Ruby and Sapphira! They live in Coral Cove. Sing duets to call new mermaids, make every wish come true, and build a kingdom of 3-star realms.</p>${howtoHTML()}<button class="btn wide y" data-a="close">Let's go! 🌊</button>`)}
