@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b4a7a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pearl Reef">
+<title>Pearl Reef — Mermaid Kingdom</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--ink:#16395c;--soft:#5d7f9e;--card:#fff;--line:#cfe6f5}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#083e66;font-family:"Trebuchet MS","Nunito","Segoe UI",system-ui,sans-serif;color:var(--ink);-webkit-user-select:none;user-select:none;touch-action:none;overscroll-behavior:none}
+canvas.full{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font-family:inherit;cursor:pointer}
+.hidden{display:none!important}
+#hud{position:fixed;top:calc(8px + env(safe-area-inset-top));left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right));display:flex;gap:6px;align-items:center;pointer-events:none;z-index:30}
+.pill{pointer-events:auto;background:rgba(8,40,78,.76);border:2px solid rgba(255,255,255,.38);color:#fff;border-radius:999px;padding:3px 11px 3px 3px;display:flex;align-items:center;gap:6px;font-weight:800;font-size:16px;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);box-shadow:0 2px 8px rgba(0,0,0,.25);white-space:nowrap}
+.pill .ic{width:27px;height:27px;border-radius:50%;display:grid;place-items:center;font-size:15px;background:rgba(255,255,255,.16)}
+#lvlPill .ic{background:linear-gradient(#ffe27a,#f4a21b);color:#6b3b00;font-size:13px;font-weight:900}
+.xpbar{width:80px;height:8px;background:rgba(255,255,255,.2);border-radius:9px;overflow:hidden}
+.xpbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7ef0ff,#c7a2ff);border-radius:9px;transition:width .3s}
+#hud .sp{flex:1}
+@media (max-width:480px){#hud{gap:4px}.pill{font-size:13px;padding:2px 8px 2px 2px;gap:4px}.pill .ic{width:23px;height:23px;font-size:13px}#lvlPill .lbl{display:none}.xpbar{width:36px}}
+#nav{position:fixed;bottom:calc(8px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:clamp(5px,1.6vw,10px);z-index:20}
+.nb{position:relative;width:clamp(56px,17vw,76px);height:clamp(56px,17vw,70px);border-radius:18px;background:linear-gradient(#6fd6ff,#2a86d8);border:3px solid #fff;color:#fff;font-size:clamp(21px,6vw,27px);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;box-shadow:0 4px 0 #1b5b9a,0 7px 14px rgba(0,0,0,.3);padding:0;line-height:1}
+.nb span{font-size:clamp(9px,2.6vw,12px);margin-top:3px;text-shadow:0 1px 0 rgba(0,0,0,.25)}
+.nb:active{transform:translateY(3px);box-shadow:0 1px 0 #1b5b9a}
+.nb.pinkb{background:linear-gradient(#ff9bd0,#e0559a);box-shadow:0 4px 0 #a33270,0 7px 14px rgba(0,0,0,.3)}
+.dot{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;border-radius:10px;background:#ff3d6e;border:2px solid #fff;font-size:11px;display:none;align-items:center;justify-content:center;padding:0 4px;font-style:normal}
+.dot.on{display:flex}
+#side{position:fixed;right:calc(8px + env(safe-area-inset-right));bottom:calc(96px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;z-index:19}
+.fb{width:54px;height:54px;border-radius:50%;border:3px solid #fff;background:linear-gradient(#ffe37a,#f2a91c);font-size:24px;display:none;align-items:center;justify-content:center;box-shadow:0 4px 0 #a86a00,0 6px 12px rgba(0,0,0,.3);padding:0}
+.fb.on{display:flex;animation:bob 1.6s ease-in-out infinite}
+.fb.purple{background:linear-gradient(#d9b8ff,#8a5cf0);box-shadow:0 4px 0 #5530a8,0 6px 12px rgba(0,0,0,.3)}
+@keyframes bob{50%{transform:translateY(-4px)}}
+#zoomBtns{position:fixed;left:calc(8px + env(safe-area-inset-left));bottom:calc(96px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;z-index:19}
+#zoomBtns button{width:42px;height:42px;border-radius:12px;border:2px solid rgba(255,255,255,.5);background:rgba(8,40,78,.7);color:#fff;font-size:22px;font-weight:900;padding:0}
+#questTip{position:fixed;left:calc(58px + env(safe-area-inset-left));bottom:calc(98px + env(safe-area-inset-bottom));max-width:min(56vw,330px);background:rgba(255,255,255,.93);border:2px solid #fff;border-radius:14px;padding:7px 10px;font-size:13px;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,.25);z-index:19;display:none;line-height:1.25}
+#questTip.on{display:block}
+#questTip b{color:#d0458a}
+#toasts{position:fixed;top:calc(58px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;z-index:90;pointer-events:none;width:92vw}
+.toast{background:rgba(10,38,72,.93);color:#fff;border:2px solid rgba(255,255,255,.5);padding:8px 14px;border-radius:14px;font-weight:700;font-size:14px;max-width:440px;text-align:center;animation:tin .25s ease-out;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.toast.good{background:linear-gradient(#33c27a,#1f9a5c)}
+.toast.bad{background:linear-gradient(#ff6b7d,#d63a52)}
+.toast.gold{background:linear-gradient(#ffc93c,#f08a1c);color:#4a2a00}
+@keyframes tin{from{transform:translateY(-10px);opacity:0}}
+#modal{position:fixed;inset:0;background:rgba(0,22,44,.5);display:flex;align-items:center;justify-content:center;z-index:60;padding:10px}
+.sheet{width:min(560px,96vw);max-height:min(86vh,800px);background:linear-gradient(#f2fbff,#d9f0fc);border-radius:24px;border:3px solid #fff;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 14px 40px rgba(0,0,0,.4);animation:pop .18s ease-out}
+@keyframes pop{from{transform:scale(.94);opacity:.4}}
+.shead{display:flex;align-items:center;gap:10px;padding:12px 14px 10px;background:linear-gradient(#5cc8ff,#2b8ee0);color:#fff}
+.shead h2{margin:0;font-size:clamp(17px,4.6vw,21px);flex:1;text-shadow:0 2px 0 rgba(0,0,0,.18);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.xbtn{width:38px;height:38px;border-radius:50%;border:3px solid #fff;background:#ff6b8a;color:#fff;font-size:18px;font-weight:900;padding:0;flex:none}
+.backbtn{height:34px;border-radius:17px;border:2px solid #fff;background:rgba(255,255,255,.25);color:#fff;font-weight:800;padding:0 12px;flex:none}
+#mbody{padding:10px 12px 14px;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;flex:1}
+@media (max-width:600px){#modal{align-items:flex-end;padding:0}.sheet{width:100%;border-radius:24px 24px 0 0;max-height:88vh;padding-bottom:env(safe-area-inset-bottom)}}
+@media (max-height:520px){#modal{align-items:center;padding:6px}.sheet{max-height:96vh;border-radius:20px}}
+.tabs{display:flex;gap:6px;margin:2px 0 10px;overflow-x:auto;padding-bottom:2px;touch-action:pan-x}
+.tabs button{flex:1 0 auto;border:2px solid #fff;background:#bfe3f8;color:var(--ink);border-radius:12px;padding:8px 10px;font-weight:800;font-size:14px}
+.tabs button.on{background:linear-gradient(#ff9bd0,#e75ca2);color:#fff}
+.row{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:16px;padding:8px 10px;margin:8px 0;box-shadow:0 2px 0 var(--line);flex-wrap:wrap}
+.row .info{flex:1;min-width:130px}
+.t{font-weight:800;font-size:15px}
+.s{font-size:12.5px;color:var(--soft);font-weight:600;margin-top:2px;line-height:1.35}
+.row img,.card img{width:58px;height:58px;border-radius:14px;flex:none}
+.emo{width:58px;height:58px;border-radius:14px;display:grid;place-items:center;font-size:30px;flex:none;background:linear-gradient(#e2f5ff,#bfe5fb)}
+.emo.sm{width:44px;height:44px;font-size:24px;border-radius:12px}
+.btns{display:flex;gap:6px;flex-wrap:wrap}
+.btn{border:none;border-radius:12px;padding:9px 13px;font-weight:800;font-size:14px;color:#fff;background:linear-gradient(#5fd38a,#2fa862);box-shadow:0 3px 0 #1e7a45;white-space:nowrap}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #1e7a45}
+.btn.b{background:linear-gradient(#64c7ff,#2c8ee0);box-shadow:0 3px 0 #1b5b9a}
+.btn.p{background:linear-gradient(#c79bff,#8a5cf0);box-shadow:0 3px 0 #5530a8}
+.btn.r{background:linear-gradient(#ff8a9c,#e04862);box-shadow:0 3px 0 #9a2639}
+.btn.y{background:linear-gradient(#ffd863,#f3a417);box-shadow:0 3px 0 #a86a00;color:#4a2a00}
+.btn.sm{padding:6px 10px;font-size:12.5px}
+.btn.wide{width:100%;padding:12px;font-size:16px;margin:4px 0}
+.btn[disabled]{background:#b9c7d3!important;box-shadow:0 3px 0 #8d9caa!important;color:#eef3f7}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(146px,1fr));gap:8px}
+.card{background:var(--card);border-radius:16px;padding:9px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;box-shadow:0 2px 0 var(--line)}
+.card .btn{width:100%;margin-top:auto}
+.card.lock{opacity:.6}
+.chip{display:inline-flex;align-items:center;gap:3px;padding:1px 7px;border-radius:9px;font-size:11.5px;font-weight:800;color:#fff;margin:1px;text-shadow:0 1px 0 rgba(0,0,0,.2)}
+.note{background:#fff7d6;border:2px dashed #f3c64a;border-radius:14px;padding:9px 11px;font-size:13.5px;font-weight:700;margin:8px 0;line-height:1.4}
+.big{font-size:22px;font-weight:900}
+.center{text-align:center}
+.prog{height:12px;background:#d4e8f5;border-radius:8px;overflow:hidden;margin-top:5px}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,#66e0a3,#2fb6ff);border-radius:8px}
+.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:7px}
+.pick button{border:3px solid transparent;background:#fff;border-radius:14px;padding:5px 3px;font-weight:800;font-size:11.5px;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:2px;position:relative}
+.pick button img{width:56px;height:56px;border-radius:12px}
+.pick button.on{border-color:#ff5fa8;background:#ffe6f3}
+.pick button[disabled]{opacity:.45}
+.pick .mood{position:absolute;top:2px;right:4px;font-size:14px}
+.slots{display:flex;gap:10px;justify-content:center;align-items:center;margin:6px 0 10px}
+.slot{width:86px;height:86px;border-radius:18px;border:3px dashed #9ccbe8;display:grid;place-items:center;background:#fff;font-size:12px;font-weight:800;color:var(--soft);overflow:hidden;text-align:center}
+.slot img{width:80px;height:80px}
+.need{display:flex;align-items:center;gap:8px;background:#fff;border-radius:12px;padding:7px 9px;margin:6px 0;font-weight:700;font-size:13.5px}
+.need .ok{font-size:18px;width:24px;text-align:center}
+.need .grow{flex:1}
+.need img{width:34px;height:34px;border-radius:8px}
+.dgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.dslot{background:#fff;border-radius:14px;border:3px solid transparent;padding:8px 4px;text-align:center;font-weight:800;font-size:12px;color:var(--ink)}
+.dslot.on{border-color:#ff5fa8;background:#ffe6f3}
+.dslot .e{font-size:32px;line-height:1.2}
+h3{margin:12px 2px 4px;font-size:15px}
+.wn{background:#fff;border-radius:16px;padding:10px 12px;margin:8px 0;box-shadow:0 2px 0 var(--line)}
+.wn b{color:#d0458a}
+.wn ul{margin:6px 0 0;padding-left:4px;list-style:none}
+.wn li{margin:6px 0;font-weight:600;font-size:14px;line-height:1.35}
+textarea{width:100%;height:90px;border-radius:12px;border:2px solid #9ccbe8;padding:8px;font-size:12px;font-family:monospace;-webkit-user-select:text;user-select:text;touch-action:auto}
+/* realm view */
+#rv{position:fixed;inset:0;z-index:40}
+#rvTop{position:fixed;top:calc(8px + env(safe-area-inset-top));left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right));display:flex;align-items:center;gap:8px;z-index:41}
+#rvBack{height:44px;border-radius:14px;border:3px solid #fff;background:linear-gradient(#64c7ff,#2c8ee0);color:#fff;font-weight:900;font-size:15px;padding:0 14px;box-shadow:0 3px 0 #1b5b9a}
+#rvHead{flex:1;background:rgba(8,40,78,.72);border:2px solid rgba(255,255,255,.4);border-radius:14px;color:#fff;padding:5px 12px;min-width:0}
+#rvTitle{font-weight:900;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rvSub{font-size:12px;font-weight:700;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rvBar{position:fixed;bottom:calc(10px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:41}
+#rvBar .nb{width:clamp(62px,18vw,80px)}
+#rvTip{position:fixed;top:calc(64px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:rgba(255,255,255,.9);border-radius:12px;padding:5px 12px;font-size:12.5px;font-weight:700;z-index:41;white-space:nowrap}
+#splash{position:fixed;inset:0;z-index:100;background:radial-gradient(circle at 50% 35%,#3dc1ff,#0b4a8a 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;padding:20px;transition:opacity .5s}
+#splash h1{font-size:clamp(34px,10vw,64px);margin:6px 0;text-shadow:0 4px 0 #0a3a6e,0 0 30px rgba(255,180,230,.6);letter-spacing:1px}
+#splash p{font-weight:700;opacity:.9;margin:4px 0 22px}
+#splash .btn{font-size:20px;padding:14px 40px;border-radius:18px}
+#splashCanvas{width:170px;height:170px}
+</style>
+</head>
+<body>
+<canvas id="world" class="full"></canvas>
+
+<div id="rv" class="hidden">
+  <canvas id="rvc" class="full"></canvas>
+  <div id="rvTop"><button id="rvBack">‹ Map</button><div id="rvHead"><div id="rvTitle"></div><div id="rvSub"></div></div></div>
+  <div id="rvTip">Tap a mermaid to see what makes her happy 💖</div>
+  <div id="rvBar">
+    <button class="nb" data-rv="collect">🪙<span>Collect</span></button>
+    <button class="nb pinkb" data-rv="decor">🎨<span>Decorate</span></button>
+    <button class="nb" data-rv="mers">🧜‍♀️<span>Mermaids</span></button>
+    <button class="nb" data-rv="wake">⏰<span>Wake up</span></button>
+  </div>
+</div>
+
+<div id="hud">
+  <div class="pill" id="lvlPill"><div class="ic" id="lvlNum">1</div><div><div class="lbl" style="font-size:11px;opacity:.85;line-height:1">Level</div><div class="xpbar"><i id="xpFill"></i></div></div></div>
+  <div class="sp"></div>
+  <div class="pill"><div class="ic">🪙</div><span id="hCoins">0</span></div>
+  <div class="pill"><div class="ic">💎</div><span id="hPearls">0</span></div>
+</div>
+
+<div id="side">
+  <button class="fb" id="giftBtn" title="Daily gift">🎁</button>
+  <button class="fb purple" id="collectBtn" title="Collect & wake all">🪙</button>
+</div>
+<div id="zoomBtns"><button id="zIn">+</button><button id="zOut">−</button></div>
+<div id="questTip"></div>
+
+<div id="nav">
+  <button class="nb pinkb" data-nav="store">🛍️<span>Store</span></button>
+  <button class="nb" data-nav="mermaids">🧜‍♀️<span>Mermaids</span></button>
+  <button class="nb" data-nav="bag">🎒<span>Treasures</span></button>
+  <button class="nb" data-nav="goals">📜<span>Goals</span><i class="dot" id="qDot"></i></button>
+  <button class="nb" data-nav="menu">⚙️<span>Menu</span><i class="dot" id="mDot"></i></button>
+</div>
+
+<div id="toasts"></div>
+
+<div id="modal" class="hidden">
+  <div class="sheet">
+    <div class="shead"><button class="backbtn" id="mback" style="display:none">‹ Back</button><h2 id="mtitle"></h2><button class="xbtn" id="mclose">✕</button></div>
+    <div id="mbody"></div>
+  </div>
+</div>
+
+<div id="splash">
+  <canvas id="splashCanvas" width="340" height="340"></canvas>
+  <h1>Pearl Reef</h1>
+  <p>Sing, collect and delight mermaids under the sea 🐚</p>
+  <button class="btn y" id="playBtn">Dive In!</button>
+</div>
+
+<script>
+'use strict';
+/* ===================== BASICS ===================== */
+const VERSION='2.0';
+const SAVE_KEY='pearlreef_save_v2';
+const $=s=>document.querySelector(s);
+const now=()=>Date.now();
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const rint=(a,b)=>Math.floor(rnd(a,b+1));
+const pickR=a=>a[Math.floor(Math.random()*a.length)];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const fmt=n=>{n=Math.floor(n);if(n>=1e6)return(n/1e6).toFixed(n>=1e7?0:1).replace('.0','')+'M';if(n>=1e5)return Math.round(n/1e3)+'K';return n.toLocaleString('en-US')};
+const fmtT=ms=>{let s=Math.max(0,Math.ceil(ms/1000));if(s<60)return s+'s';let m=Math.floor(s/60);s%=60;if(m<60)return m+'m'+(s&&m<10?' '+s+'s':'');const h=Math.floor(m/60);m%=60;return h+'h'+(m?' '+m+'m':'')};
+const fmtDur=s=>fmtT(s*1000);
+function hash(str){let h=2166136261;for(const ch of str){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
+
+/* ===================== DATA: TRAITS & MERMAIDS ===================== */
+const TR={
+  red:{n:'Red',c:'#ff4d5e',r:1},blue:{n:'Blue',c:'#3d7dff',r:1},green:{n:'Green',c:'#3fc26b',r:1},
+  coral:{n:'Coral',c:'#ff8a5c',r:2},aqua:{n:'Aqua',c:'#22cfc8',r:2},gold:{n:'Gold',c:'#f7b928',r:2},
+  purple:{n:'Purple',c:'#9b6bff',r:3},pink:{n:'Pink',c:'#ff6fc0',r:3}
+};
+const TRK=Object.keys(TR);
+const SPECIAL={pearl:{n:'Pearl',c:'#d9d2ff'},star:{n:'Star',c:'#3b2f8a'},rainbow:{n:'Rainbow',c:'#ff8ad0'},crystal:{n:'Crystal',c:'#7fe8ff'},moon:{n:'Moon',c:'#8f86d9'},sun:{n:'Sun',c:'#ff9a3d'},shadow:{n:'Shadow',c:'#3a2d55'},
+  winter:{n:'Winter',c:'#8fd6ff'},love:{n:'Love',c:'#ff4f86'},lucky:{n:'Lucky',c:'#3fbf5a'},bloom:{n:'Bloom',c:'#ff9ccf'},summer:{n:'Summer',c:'#ffb02e'},spooky:{n:'Spooky',c:'#ff7a1a'},harvest:{n:'Harvest',c:'#c0752e'},gilded:{n:'Gilded',c:'#d9a514'}};
+const SK=['#f8d9c2','#eab48f','#c98d66','#94603f','#f3ddcf','#dba27c','#6e4630','#ffe0cc'];
+const HAIRS=['#ff8a3d','#3a2a1e','#ffe36b','#1c4c9c','#2a6e45','#f4f0ff','#c0407a','#5a3a8a','#ff9ec4','#7a4a2a','#14142a','#ffd8a8','#e8334a','#2fd6d0'];
+const NAMES={red:'Ruby',blue:'Sapphira',green:'Fern',coral:'Coralie',aqua:'Marina',gold:'Goldie',purple:'Violetta',pink:'Rosie',
+ red_blue:'Twilight',red_green:'Holly',red_coral:'Ember',red_aqua:'Reefa',red_gold:'Sunset',red_purple:'Plum',red_pink:'Cherry',
+ blue_green:'Lagoona',blue_coral:'Dusk',blue_aqua:'Tidal',blue_gold:'Stella',blue_purple:'Iris',blue_pink:'Bubblegum',
+ green_coral:'Peachy',green_aqua:'Seaglass',green_gold:'Meadow',green_purple:'Lilac',green_pink:'Lotus',
+ coral_aqua:'Shelly',coral_gold:'Amber',coral_purple:'Orchid',coral_pink:'Blush',aqua_gold:'Shimmer',aqua_purple:'Nerissa',aqua_pink:'Pearlie',
+ gold_purple:'Regina',gold_pink:'Honey',purple_pink:'Fae',
+ red_blue_green:'Harmony',red_coral_gold:'Phoenix',blue_aqua_purple:'Abyssa',green_aqua_gold:'Oasis',coral_aqua_pink:'Calypso',red_purple_pink:'Scarlet',
+ blue_gold_pink:'Celeste',green_coral_purple:'Wisteria',aqua_gold_purple:'Aurora',red_aqua_gold:'Marigold',blue_green_pink:'Bluebell',coral_gold_pink:'Dahlia',
+ green_purple_pink:'Tulip',blue_coral_purple:'Mystic',red_green_aqua:'Jade'};
+const MER={};
+function rarOf(tr){return tr.reduce((a,t)=>a+TR[t].r,0)+(tr.length-1)}
+function addStd(tr){const id=tr.join('_');const r=rarOf(tr);const h=hash(id);const cols=tr.map(t=>TR[t].c);
+  MER[id]={id,name:NAMES[id],kind:'std',tr,r,song:Math.round(300*Math.pow(1.6,r-1)),income:2+r*1.5,
+    tail:cols[0],top:cols[1]?lighten(cols[1],.15):lighten(cols[0],.45),fin:cols[2]||cols[1]||lighten(cols[0],.4),hair:HAIRS[h%HAIRS.length],skin:SK[(h>>5)%SK.length],flower:tr.length>=2?cols[tr.length-1]:null,bg:cols[tr.length-1],lvl:tr.length===1?({red:1,blue:1,green:1,coral:3,aqua:3,gold:3,purple:6,pink:6})[tr[0]]:1}}
+TRK.forEach(t=>addStd([t]));
+for(let i=0;i<TRK.length;i++)for(let j=i+1;j<TRK.length;j++)addStd([TRK[i],TRK[j]]);
+['red_blue_green','red_coral_gold','blue_aqua_purple','green_aqua_gold','coral_aqua_pink','red_purple_pink','blue_gold_pink','green_coral_purple','aqua_gold_purple','red_aqua_gold','blue_green_pink','coral_gold_pink','green_purple_pink','blue_coral_purple','red_green_aqua'].forEach(k=>addStd(k.split('_')));
+const STD=Object.keys(MER);
+function addSp(id,o){MER[id]=Object.assign({id,r:12,income:25,song:36000,top:null,flower:null},o)}
+// rares
+addSp('pearlprincess',{name:'Pearl Princess',kind:'rare',tr:['pearl'],tail:'#efeaff',fin:'#ffffff',top:'#ffd6f0',hair:'#fff8f0',skin:SK[0],fx:'pearl',bg:'#efe6ff',hint:'Two ecstatic mermaids with 3 colors each sing together'});
+addSp('starla',{name:'Starla',kind:'rare',tr:['star'],tail:'#2f2470',fin:'#ffe36b',top:'#ffe36b',hair:'#fff3b5',skin:SK[3],fx:'stars',bg:'#c9c2ff',hint:'Blue and Purple sing under the night sky (8pm–6am)'});
+addSp('prisma',{name:'Prisma',kind:'rare',tr:['rainbow'],tail:'rainbow',fin:'#ffffff',top:'#ff9bd0',hair:'#ffffff',skin:SK[4],fx:'rainbow',bg:'#ffd6f5',hint:'Singers who share 6 or more colors between them'});
+addSp('crystalline',{name:'Crystalline',kind:'rare',tr:['crystal'],tail:'#7fe8ff',fin:'#e8fdff',top:'#e8fdff',hair:'#c9f6ff',skin:SK[7],fx:'frost',bg:'#d2fbff',hint:'Aqua and Purple sing while both are ecstatic'});
+addSp('moonbeam',{name:'Moonbeam',kind:'rare',tr:['moon'],tail:'#8f86d9',fin:'#e6e1ff',top:'#e6e1ff',hair:'#eae6ff',skin:SK[2],fx:'glow',bg:'#ded9ff',hint:'Purple and Pink sing at night (8pm–6am)'});
+addSp('sunburst',{name:'Sunburst',kind:'rare',tr:['sun'],tail:'#ff9a3d',fin:'#ffe36b',top:'#ffe36b',hair:'#ff5a1f',skin:SK[5],fx:'gold',bg:'#ffe2b0',hint:'Red and Gold sing in the morning (6am–11am)'});
+addSp('nocturna',{name:'Nocturna',kind:'rare',tr:['shadow'],tail:'#3a2d55',fin:'#9b6bff',top:'#9b6bff',hair:'#14142a',skin:SK[6],fx:'glow',bg:'#bfb2dc',hint:'Any two mermaids sing in the middle of the night (12am–4am)'});
+// limited editions [id,name,months(0-11),pair,cols]
+const LIMITED=[
+ ['frostine','Frostine',[11,0],['blue','aqua'],'winter','#8fd6ff','#ffffff','#e8fbff','Winter'],
+ ['valentina','Valentina',[1],['red','pink'],'love','#ff4f86','#ffd1e1','#ffb3cc','Valentine'],
+ ['clover','Clover',[2],['green','gold'],'lucky','#3fbf5a','#ffe36b','#9b6b2a','Lucky'],
+ ['blossom','Blossom',[3,4],['pink','green'],'bloom','#ff9ccf','#a8e88c','#ffc3e1','Spring'],
+ ['sunny','Sunny',[5,6,7],['gold','coral'],'summer','#ffb02e','#ff8a5c','#ffe36b','Summer'],
+ ['hallow','Hallow',[8,9],['purple','coral'],'spooky','#ff7a1a','#2a1d3a','#14142a','Autumn'],
+ ['harvest','Maple',[10],['red','gold'],'harvest','#c0752e','#ffd27a','#a8401e','Harvest']];
+LIMITED.forEach(([id,name,months,pair,trk,tail,fin,hair,season])=>addSp(id,{name,kind:'limited',tr:[trk],months,pair,season,tail,fin,top:fin,hair,skin:SK[hash(id)%SK.length],fx:'petals',bg:lighten(tail,.5),income:20,song:14400,r:10,
+  hint:`${season} limited edition! ${TR[pair[0]].n} and ${TR[pair[1]].n} sing during ${months.map(m=>['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m]).join(' / ')}`}));
+// gilded
+TRK.forEach(t=>{const b=MER[t];addSp('gilded_'+t,{name:'Gilded '+b.name,kind:'gilded',tr:['gilded',t],tail:'#e0a815',fin:TR[t].c,top:'#fff3b0',hair:b.hair,skin:b.skin,fx:'gold',bg:'#ffe9a8',income:40,song:43200,r:14,base:t,hint:`Sing at the Gilded Summit with a ${TR[t].n} mermaid`})});
+const MER_LIST=Object.keys(MER);
+const TOTAL_MER=MER_LIST.length;
+const isSp=d=>d.kind!=='std';
+function rarStars(d){return isSp(d)?5:clamp(Math.ceil(d.r/2.3),1,5)}
+function sellValue(d){return isSp(d)?3000:Math.round(30*d.r*d.r+50)}
+function songCost(a,b){const r=Math.max(MER[a.type].r,MER[b.type].r);return Math.round((15*r*r+75)/5)*5}
+function inSeason(d){return d.months.includes(new Date().getMonth())}
+
+/* ===================== DATA: REALMS, DECOR, TRINKETS ===================== */
+const REALMS=[
+ {n:'Coral Cove',c:0,lvl:1,t:1,th:['#ff8fb0','#ffd9cf','#f3d9b1'],x:300,y:720},
+ {n:'Kelp Grove',c:2000,lvl:2,t:1,th:['#45c27d','#c9f5d6','#d9cf9e'],x:750,y:720},
+ {n:'Sandy Shallows',c:6000,lvl:3,t:1,th:['#55c8ff','#e0f7ff','#f5e2b0'],x:1200,y:720},
+ {n:'Shipwreck Bay',c:15000,lvl:5,t:2,th:['#3f7fae','#a8d4ef','#c9b48a'],x:1200,y:1060},
+ {n:'Glimmer Grotto',c:30000,lvl:7,t:2,th:['#a67cff','#eadcff','#d8c9e8'],x:750,y:1060},
+ {n:'Moonlit Lagoon',c:60000,lvl:9,t:2,th:['#34479c','#9fb2ff','#c9c4e0'],x:300,y:1060},
+ {n:'Bubble Gardens',c:100000,lvl:11,t:3,th:['#ff86d8','#ffe0f5','#f3dcc8'],x:300,y:1400},
+ {n:'Crystal Caverns',c:180000,lvl:13,t:3,th:['#2fc8d4','#d2fbff','#cfe6ea'],x:750,y:1400},
+ {n:'Sunken Valley',c:500000,lvl:15,t:3,th:['#26907f','#b5ecd9','#cdbf95'],x:1200,y:1400},
+ {n:'Pearl Palace',c:800000,lvl:18,t:4,th:['#d9a6ff','#fff3ff','#efe2f2'],x:1200,y:1740},
+ {n:'Rainbow Reef',p:60,lvl:8,t:3,th:['#ff8a5c','#fff0c2','#f5e6c0'],x:750,y:1740},
+ {n:'Starfall Trench',p:90,lvl:12,t:4,th:['#2b2a6e','#7b78d8','#a9a3c9'],x:300,y:1740},
+ {n:'Frozen Fjord',p:120,lvl:16,t:4,th:['#7fcfff','#f2fbff','#e8f3f7'],x:300,y:2080},
+ {n:'Golden Atlantis',p:160,lvl:20,t:5,th:['#d99a10','#fff3c2','#efd9a0'],x:750,y:2080},
+ {n:'Aurora Abyss',p:200,lvl:25,t:5,th:['#178080','#9ff5d0','#9fc9c0'],x:1200,y:2080}];
+const TIERF=[0,1,.85,.7,.6,.5];
+const CHEST=[0,2500,8000,20000,50000,120000];
+const SPOTS={summit:{x:750,y:330,r:120},arrive:{x:330,y:360,r:105},lounge:{x:1170,y:360,r:105},gilded:{x:750,y:2420,r:130}};
+const WORLD={w:1500,h:2620};
+const RAR=['Common','Uncommon','Rare'];
+const RARC=['#7aa7c7','#33b37a','#c77bff'];
+const DVAL=[20,35,60];
+const DECOR=[
+ ['pinkcoral','Pink Coral','🪸',0],['seagrass','Sea Grass','🌿',0],['conch','Conch Shell','🐚',0],['pebbles','Pebble Pile','🪨',0],['starfish','Starfish','⭐',0],['clam','Giant Clam','🦪',0],['anchor','Old Anchor','⚓',0],['lantern','Sea Lantern','🏮',0],['seaweed','Seaweed','🌾',0],['shellpot','Shell Pot','🪴',0],
+ ['chest','Treasure Chest','🧰',1],['amphora','Ancient Vase','🏺',1],['lily','Water Lily','🪷',1],['fountain','Bubble Fountain','⛲',1],['crystal','Crystal Ball','🔮',1],['wheel','Ship Wheel','☸️',1],['bell','Sunken Bell','🔔',1],['tulipbed','Sea Tulips','🌷',1],['mushroom','Glow Mushroom','🍄',1],['urchin','Rainbow Urchin','🌈',1],
+ ['statue','Mermaid Statue','🗿',2],['throne','Shell Throne','👑',2],['castle','Sand Castle','🏰',2],['harp','Golden Harp','🎻',2],['gem','Giant Gem','💎',2],['moonstone','Moon Stone','🌙',2],['sunstone','Sun Stone','🌞',2],['carousel','Seahorse Carousel','🎠',2],['ship','Toy Galleon','⛵',2],['comet','Star Shard','☄️',2]
+].map(([id,n,e,r])=>({id,n,e,r}));
+const DEC=Object.fromEntries(DECOR.map(d=>[d.id,d]));
+const TRINKETS=[
+ ['comb','Shell Comb','🪮',0],['mirror','Hand Mirror','🪞',0],['ribbon','Silk Ribbon','🎀',0],['seaglass','Sea Glass','🔷',0],['bellt','Tiny Bell','🛎️',0],['button','Pearl Button','⚪',0],['feather','Gull Feather','🪶',0],['candy','Sea Candy','🍬',0],
+ ['necklace','Pearl Necklace','📿',1],['musicbox','Music Box','🎶',1],['locket','Silver Locket','🔒',1],['ring','Moonstone Ring','💍',1],['wand','Bubble Wand','🪄',1],['map','Treasure Map','🗺️',1],['key','Golden Key','🗝️',1],['fan','Painted Fan','🪭',1],
+ ['tiara','Diamond Tiara','👸',2],['trident','Royal Trident','🔱',2],['compass','Star Compass','🧭',2],['lyre','Enchanted Lyre','🎼',2],['hourglass','Magic Hourglass','⏳',2],['goldcup','Golden Chalice','🏆',2]
+].map(([id,n,e,r])=>({id,n,e,r}));
+const TK=Object.fromEntries(TRINKETS.map(d=>[d.id,d]));
+const TK_PRICE=[3,6,12];
+const DEC_PRICE=[[400,0],[0,4],[0,10]];
+const EXPLORE=[{id:'short',n:'Quick Swim',t:1800,m:1,rolls:1,pearl:.08,friend:.03,e:'🫧'},{id:'med',n:'Deep Dive',t:7200,m:2.6,rolls:2,pearl:.2,friend:.06,e:'🐠'},{id:'long',n:'Grand Voyage',t:21600,m:6,rolls:3,pearl:.45,friend:.1,e:'🧭'}];
+const AWAKE=8*3600*1000;
+const MOOD=[{n:'Sad',e:'😢',m:.5},{n:'Sad',e:'😢',m:.5},{n:'Content',e:'🙂',m:1},{n:'Happy',e:'😊',m:1.3},{n:'Ecstatic',e:'😍',m:1.8}];
+const STARM=[1,1.25,1.5,2];
+const PEARL_EVERY=6*3600;
+const LOUNGE_UP=[[4,0],[8,20000],[12,80000],[20,250000],[30,700000]];
+const ARR_UP=[[2,0],[3,15000],[4,60000],[5,200000]];
+const MAX_LVL=50;
+function xpNeed(l){return Math.round(50*Math.pow(l,1.7))+50}
+function spCost(sec){return Math.max(1,Math.ceil(sec/1200))}
+
+/* ===================== COLOR ===================== */
+function hx(h){if(h.startsWith('rgb'))return h.match(/\d+/g).slice(0,3).map(Number);h=h.replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');return[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]}
+function mix(h,t,a){const c=hx(h),d=t==='w'?[255,255,255]:[0,0,0];return'rgb('+c.map((v,i)=>Math.round(v+(d[i]-v)*a)).join(',')+')'}
+function lighten(h,a){return mix(h,'w',a)}function darken(h,a){return mix(h,'b',a)}
+function rgba(h,a){const c=hx(h);return`rgba(${c[0]},${c[1]},${c[2]},${a})`}
+
+/* ===================== STATE ===================== */
+let S=null;
+const UI={stack:[],confirm:null,storeTab:'mer',merTab:'mine',bagTab:'decor',pa:null,pb:null,dslot:null,realm:null};
+function newGame(){
+  S={v:2,coins:1500,pearls:15,xp:0,lvl:1,realms:{},m:[],arr:[],song:null,gsong:null,ex:[],bag:{decor:{conch:1,seagrass:1,pinkcoral:1},tk:{}},seen:{},st:{},claimed:{},
+     loungeLv:0,arrLv:0,daily:0,streak:0,sound:true,music:true,nid:1,last:now(),wnSeen:'',tut:true};
+  S.realms[0]=newRealm();
+  const a=newMer('red','r0'),b=newMer('blue','r0');S.m.push(a,b);a.like='blue';b.like='red';
+  a.dislike='green';b.dislike='coral';
+  S.seen.red=S.seen.blue=1;
+}
+function newRealm(){return{coins:0,pearls:0,pt:0,decor:[null,null,null,null,null,null]}}
+function newMer(type,home){const d=MER[type];const m={id:S.nid++,type,home,away:0,awake:now()+AWAKE,tk:false,like:null,dislike:null,tkid:null};rollPrefs(m);return m}
+function rollPrefs(m){const d=MER[m.type];const lim=Math.max(4,(isSp(d)?8:d.r+1));
+  const pool=STD.filter(k=>k!==m.type&&MER[k].r<=lim);m.like=pickR(pool);
+  m.dislike=pickR(STD.filter(k=>k!==m.type&&k!==m.like));
+  const rr=Math.random(),bias=isSp(d)?.25:d.r*.025;const tier=rr<.08+bias?2:rr<.38+bias?1:0;
+  m.tkid=pickR(TRINKETS.filter(t=>t.r===tier)).id;m.tk=false}
+function save(){if(!S)return;S.last=now();try{localStorage.setItem(SAVE_KEY,JSON.stringify(S))}catch(e){}}
+function load(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return false;const d=JSON.parse(raw);if(!d||d.v!==2||!d.realms)return false;S=d;S.st=S.st||{};S.claimed=S.claimed||{};S.ex=S.ex||[];S.arr=S.arr||[];S.bag=S.bag||{decor:{},tk:{}};return true}catch(e){return false}}
+const st=k=>S.st[k]||0;
+function stAdd(k,n=1){S.st[k]=(S.st[k]||0)+n}
+const ownedRealms=()=>Object.keys(S.realms).map(Number);
+const residents=ri=>S.m.filter(m=>m.home==='r'+ri);
+const lounge=()=>S.m.filter(m=>m.home==='lounge');
+const loungeCap=()=>LOUNGE_UP[S.loungeLv][0];
+const arrSlots=()=>ARR_UP[S.arrLv][0];
+const asleep=m=>!m.away&&now()>m.awake;
+const disc=()=>MER_LIST.filter(k=>S.seen[k]).length;
+const discKind=k=>MER_LIST.filter(x=>S.seen[x]&&MER[x].kind===k).length;
+const hour=()=>new Date().getHours();
+function realmIdx(m){return m.home&&m.home[0]==='r'?+m.home.slice(1):null}
+function decorPct(ri){const r=S.realms[ri];if(!r)return 0;const f=TIERF[REALMS[ri].t];let s=0;for(const id of r.decor)if(id)s+=DVAL[DEC[id].r]*f;return Math.min(100,Math.round(s))}
+function needs(m){// returns array of 4 booleans
+  const ri=realmIdx(m);const mates=ri!==null?residents(ri).filter(x=>x.id!==m.id):lounge().filter(x=>x.id!==m.id);
+  return[ri!==null&&decorPct(ri)>=100,!!m.tk,mates.some(x=>x.type===m.like),!mates.some(x=>x.type===m.dislike)]}
+const happy=m=>needs(m).filter(Boolean).length;
+const mood=m=>MOOD[happy(m)];
+function stars(ri){const rs=residents(ri);if(rs.length<5)return 0;const h=rs.map(happy);const ec=h.filter(x=>x===4).length;if(ec===5)return 3;if(ec>=4)return 2;if(h.filter(x=>x>=3).length>=4)return 1;return 0}
+const threeStars=()=>ownedRealms().filter(ri=>stars(ri)===3).length;
+function mRate(m,sm){if(m.away||asleep(m)||realmIdx(m)===null)return 0;return MER[m.type].income*mood(m).m*STARM[sm]/60}
+function realmRate(ri){const sm=stars(ri);let r=0;for(const m of residents(ri))r+=mRate(m,sm);return r}
+function gildedOpen(){return threeStars()>=9&&disc()>=45}
+
+/* ===================== AUDIO ===================== */
+let AC=null;
+function audio(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC}
+function tone(f,d=.12,type='sine',vol=.12,delay=0){if(!S||!S.sound)return;const a=audio();if(!a)return;const t=a.currentTime+delay;const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+.02)}
+const SFX={tap:()=>tone(660,.06,'sine',.06),coin:()=>{tone(988,.08,'triangle',.1);tone(1319,.14,'triangle',.1,.06)},buy:()=>{tone(523,.1,'triangle',.1);tone(784,.16,'triangle',.1,.08)},
+ bad:()=>{tone(220,.15,'square',.05);tone(180,.2,'square',.05,.1)},pop:()=>tone(420+Math.random()*200,.08,'sine',.1),lvl:()=>[523,659,784,1047,1319].forEach((f,i)=>tone(f,.25,'triangle',.11,i*.09)),
+ magic:()=>[784,988,1175,1568,1976].forEach((f,i)=>tone(f,.3,'sine',.08,i*.07)),song:()=>[523,659,784,659,880,784].forEach((f,i)=>tone(f,.35,'sine',.09,i*.16))};
+let musicTimer=null,musicStep=0;const CHORDS=[[261.6,329.6,392,493.9],[220,277.2,329.6,440],[174.6,220,261.6,349.2],[196,246.9,293.7,392]];
+function startMusic(){if(musicTimer)return;musicTimer=setInterval(()=>{if(!S||!S.music||!S.sound||document.hidden)return;const a=audio();if(!a)return;const ch=CHORDS[Math.floor(musicStep/8)%4];const f=ch[musicStep%4]*(musicStep%8>=4?2:1);const t=a.currentTime;const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.025,t+.08);g.gain.exponentialRampToValueAtTime(.0001,t+1.6);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+1.7);
+ if(musicStep%8===0){const o2=a.createOscillator(),g2=a.createGain();o2.type='triangle';o2.frequency.value=ch[0]/2;g2.gain.setValueAtTime(0,t);g2.gain.linearRampToValueAtTime(.03,t+.3);g2.gain.exponentialRampToValueAtTime(.0001,t+3.4);o2.connect(g2);g2.connect(a.destination);o2.start(t);o2.stop(t+3.5)}musicStep++},420)}
+
+/* ===================== ART ===================== */
+function ell(c,x,y,rx,ry){c.beginPath();c.ellipse(x,y,Math.max(.1,rx),Math.max(.1,ry),0,0,Math.PI*2)}
+function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+function star(c,x,y,r,col){c.fillStyle=col;c.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4,q=i%2?r*.35:r;c.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}c.closePath();c.fill()}
+function heart(c,x,y,s,col){c.fillStyle=col;c.beginPath();c.moveTo(x,y+s*.35);c.bezierCurveTo(x-s,y-s*.4,x-s*.45,y-s,x,y-s*.45);c.bezierCurveTo(x+s*.45,y-s,x+s,y-s*.4,x,y+s*.35);c.fill()}
+function drawMermaid(c,x,y,s,d,t,o={}){
+  c.save();c.translate(x,y);c.scale(o.flip?-s:s,s);if(o.rot)c.rotate(o.rot);
+  const ph=o.ph||0,sw=o.sleep?Math.sin(t*.8+ph)*.3:Math.sin(t*2.4+ph),tx=sw*6;const tail=d.tail,fin=d.fin||'#fff';
+  if(d.fx&&!o.flat){const ac=d.fx==='rainbow'?'#ffb3ec':d.fx==='stars'?'#fff3a0':d.fx==='glow'?'#a8a0ff':d.fx==='gold'?'#ffd84a':d.fx==='frost'?'#c8f6ff':d.fx==='pearl'?'#ffffff':'#ffc3e1';
+    const g=c.createRadialGradient(0,0,4,0,0,62);g.addColorStop(0,rgba(ac,.35+.12*Math.sin(t*3)));g.addColorStop(1,rgba(ac,0));c.fillStyle=g;c.fillRect(-64,-64,128,128)}
+  c.fillStyle=d.hair;c.beginPath();c.moveTo(-12,-40);c.bezierCurveTo(-17,-27,-15+sw*2,-15,-11+sw*3,-4);c.quadraticCurveTo(0,-8,11+sw*3,-4);c.bezierCurveTo(15+sw*2,-15,17,-27,12,-40);c.arc(0,-40,12,0,Math.PI,true);c.fill();
+  let g=c.createLinearGradient(0,-2,0,46);
+  if(tail==='rainbow'){['#ff6b8a','#ffc93c','#5fe08a','#3aa8ff','#a77bff'].forEach((k,i)=>g.addColorStop(i/4,k))}else{g.addColorStop(0,lighten(tail,.22));g.addColorStop(1,darken(tail,.28))}
+  c.fillStyle=g;c.beginPath();c.moveTo(-9.5,-3);c.bezierCurveTo(-12,16,-4+tx*.5,31,-2.2+tx,44);c.lineTo(2.2+tx,44);c.bezierCurveTo(4+tx*.5,31,12,16,9.5,-3);c.closePath();c.fill();
+  c.strokeStyle='rgba(255,255,255,.4)';c.lineWidth=1;for(let r=0;r<4;r++){const yy=5+r*8,k=yy/44,w=7.5-r*1.5,ox=tx*k*k;for(let i=-1;i<=1;i++){c.beginPath();c.arc(i*w*.75+ox,yy,2.4,0,Math.PI);c.stroke()}}
+  if(d.kind==='gilded'||d.fx==='pearl'){c.fillStyle='rgba(255,255,255,'+(.4+.4*Math.sin(t*4))+')';ell(c,-3+tx*.3,12,1.6,5);c.fill()}
+  c.save();c.translate(tx,43);c.rotate(sw*.3);c.fillStyle=fin;c.beginPath();c.moveTo(0,0);c.bezierCurveTo(-6,1,-16,3,-19,13);c.bezierCurveTo(-11,10,-5,10,0,5);c.bezierCurveTo(5,10,11,10,19,13);c.bezierCurveTo(16,3,6,1,0,0);c.fill();
+  c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=.8;c.beginPath();c.moveTo(-3,4);c.lineTo(-12,10);c.moveTo(3,4);c.lineTo(12,10);c.stroke();c.restore();
+  c.strokeStyle=d.skin;c.lineCap='round';c.lineWidth=4;c.beginPath();c.moveTo(-7.5,-24);c.quadraticCurveTo(-15,-14+sw*2,-12+sw,-3);c.stroke();c.beginPath();c.moveTo(7.5,-24);c.quadraticCurveTo(15,-14-sw*2,12-sw,-3);c.stroke();
+  c.fillStyle=d.skin;c.beginPath();c.moveTo(-8,-28);c.quadraticCurveTo(-10,-14,-9.5,-1);c.lineTo(9.5,-1);c.quadraticCurveTo(10,-14,8,-28);c.closePath();c.fill();
+  c.fillStyle=tail==='rainbow'?'#ff9bd0':lighten(tail,.35);c.beginPath();c.moveTo(-10,-4);c.quadraticCurveTo(0,0,10,-4);c.lineTo(10,0);c.quadraticCurveTo(0,4,-10,0);c.fill();
+  const top=d.top||'#ffd1e6';c.fillStyle=top;c.strokeStyle=darken(top,.25);c.lineWidth=.8;[-4.2,4.2].forEach(sx=>{c.beginPath();c.arc(sx,-18.5,4.4,Math.PI,0);c.lineTo(sx+4.4,-17);c.quadraticCurveTo(sx,-14.5,sx-4.4,-17);c.closePath();c.fill();c.stroke()});
+  c.fillStyle=d.skin;c.fillRect(-2.6,-30,5.2,4);ell(c,0,-37,10.5,10.8);c.fill();
+  if(o.sleep){c.strokeStyle='#2a2140';c.lineWidth=1.2;c.beginPath();c.arc(-4,-36.5,1.8,.1*Math.PI,.9*Math.PI);c.stroke();c.beginPath();c.arc(4,-36.5,1.8,.1*Math.PI,.9*Math.PI);c.stroke()}
+  else{c.fillStyle='#2a2140';ell(c,-4,-36.5,1.7,2.1);c.fill();ell(c,4,-36.5,1.7,2.1);c.fill();c.fillStyle='#fff';ell(c,-3.4,-37.3,.65,.65);c.fill();ell(c,4.6,-37.3,.65,.65);c.fill()}
+  c.fillStyle='rgba(255,110,140,.38)';ell(c,-6.6,-32.6,2.1,1.4);c.fill();ell(c,6.6,-32.6,2.1,1.4);c.fill();
+  c.strokeStyle='#8a3a4a';c.lineWidth=1;c.beginPath();if(o.sad)c.arc(0,-30.6,2.4,1.2*Math.PI,1.8*Math.PI);else c.arc(0,-33.4,2.6,.2*Math.PI,.8*Math.PI);c.stroke();
+  c.fillStyle=d.hair;c.beginPath();c.moveTo(-11.6,-36);c.quadraticCurveTo(-8,-45,-1,-41.5);c.quadraticCurveTo(4,-46,11.6,-36);c.arc(0,-39,11.9,-0.05,Math.PI+0.05,true);c.fill();
+  c.fillStyle='rgba(255,255,255,.25)';ell(c,-4,-47,4,1.5);c.fill();
+  if(d.flower){c.fillStyle=d.flower;for(let i=0;i<5;i++){const a=i*Math.PI*2/5;ell(c,9+Math.cos(a)*2.6,-45+Math.sin(a)*2.6,1.9,1.9);c.fill()}c.fillStyle='#fff5a0';ell(c,9,-45,1.4,1.4);c.fill()}
+  if(isSp(d)){c.fillStyle=d.kind==='gilded'?'#ffd84a':'#fff3a8';c.strokeStyle='#d99a12';c.lineWidth=.7;c.beginPath();c.moveTo(-7,-47);c.lineTo(-5,-53);c.lineTo(-2.5,-48.5);c.lineTo(0,-55);c.lineTo(2.5,-48.5);c.lineTo(5,-53);c.lineTo(7,-47);c.quadraticCurveTo(0,-45,-7,-47);c.fill();c.stroke();c.fillStyle=d.kind==='limited'?'#ff5fa8':'#7fe3ff';ell(c,0,-50,1.3,1.3);c.fill()}
+  if(d.fx&&!o.flat){for(let i=0;i<4;i++){const a=t*.9+i*Math.PI/2,r=26+6*Math.sin(t*2+i);const col=d.fx==='petals'?'#ff9bd0':d.fx==='frost'?'#e8fbff':d.fx==='glow'?'#c9c2ff':d.fx==='gold'?'#fff1a0':'#fff7b0';star(c,Math.cos(a)*r,Math.sin(a)*r*1.2-8,2.4+Math.sin(t*5+i),col)}}
+  c.restore()}
+function drawShell(c,x,y,s,col,t=0,wob=0){c.save();c.translate(x,y);c.scale(s,s);c.rotate(Math.sin(t*14)*wob);const g=c.createLinearGradient(0,-16,0,10);g.addColorStop(0,lighten(col,.55));g.addColorStop(1,col);c.fillStyle=g;c.strokeStyle=darken(col,.25);c.lineWidth=1.2;c.beginPath();c.moveTo(-4,9);const n=7;for(let i=0;i<=n;i++){const a=Math.PI+i*Math.PI/n;const px=Math.cos(a)*15,py=Math.sin(a)*15-1;if(i===0)c.lineTo(px,py);else{const pa=Math.PI+(i-.5)*Math.PI/n;c.quadraticCurveTo(Math.cos(pa)*18,Math.sin(pa)*18-1,px,py)}}c.lineTo(4,9);c.closePath();c.fill();c.stroke();c.strokeStyle='rgba(255,255,255,.6)';c.lineWidth=1;for(let i=1;i<n;i++){const a=Math.PI+i*Math.PI/n;c.beginPath();c.moveTo(0,8);c.lineTo(Math.cos(a)*13,Math.sin(a)*13-1);c.stroke()}c.restore()}
+const PCACHE={};
+function portrait(type,sil){const key=type+(sil?'_s':'');if(PCACHE[key])return PCACHE[key];const d=MER[type];const cv=document.createElement('canvas');cv.width=cv.height=160;const c=cv.getContext('2d');c.scale(2,2);
+  const g=c.createRadialGradient(40,34,6,40,40,56);g.addColorStop(0,'#ffffff');g.addColorStop(1,lighten(d.bg,.45));c.fillStyle=g;rr(c,0,0,80,80,16);c.fill();
+  c.fillStyle='rgba(255,255,255,.6)';[[12,18,3],[66,14,2.5],[70,58,3.5],[10,62,2]].forEach(([a,b,r])=>{c.beginPath();c.arc(a,b,r,0,7);c.fill()});
+  if(sil){const t2=document.createElement('canvas');t2.width=t2.height=160;const c2=t2.getContext('2d');c2.scale(2,2);drawMermaid(c2,40,43,.66,d,0,{flat:true});c2.globalCompositeOperation='source-in';c2.fillStyle='#4a6a8c';c2.fillRect(0,0,80,80);c.drawImage(t2,0,0,80,80);c.fillStyle='#fff';c.font='900 22px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('?',40,40)}
+  else drawMermaid(c,40,43,.66,d,.3,{flat:!isSp(d)});
+  if(isSp(d)&&!sil){c.strokeStyle=d.kind==='limited'?'#ff5fa8':d.kind==='gilded'?'#e0a815':'#9b6bff';c.lineWidth=3;rr(c,1.5,1.5,77,77,15);c.stroke()}
+  return PCACHE[key]=cv.toDataURL()}
+function shellImg(type){const key='sh_'+type;if(PCACHE[key])return PCACHE[key];const d=MER[type];const cv=document.createElement('canvas');cv.width=cv.height=160;const c=cv.getContext('2d');c.scale(2,2);const g=c.createRadialGradient(40,36,6,40,40,56);g.addColorStop(0,'#fff');g.addColorStop(1,'#cdeeff');c.fillStyle=g;rr(c,0,0,80,80,16);c.fill();drawShell(c,40,46,1.9,d.tail==='rainbow'?'#ff9bd0':d.tail);c.fillStyle='#fff';c.beginPath();c.arc(40,40,4.5,0,7);c.fill();return PCACHE[key]=cv.toDataURL()}
+
+/* ===================== WORLD MAP RENDER ===================== */
+const cv=$('#world'),ctx=cv.getContext('2d');const rcv=$('#rvc'),rctx=rcv.getContext('2d');
+let W=0,H=0,DPR=1;const cam={x:750,y:600,z:.8};
+function resize(){DPR=Math.min(2,window.devicePixelRatio||1);W=window.innerWidth;H=window.innerHeight;cv.width=rcv.width=W*DPR;cv.height=rcv.height=H*DPR;clampCam();layoutRV()}
+function clampCam(){cam.z=clamp(cam.z,.28,1.6);const hw=W/2/cam.z,hh=H/2/cam.z;cam.x=hw*2>=WORLD.w?WORLD.w/2:clamp(cam.x,hw,WORLD.w-hw);cam.y=hh*2>=WORLD.h?WORLD.h/2:clamp(cam.y,hh-60,WORLD.h-hh+60)}
+const toWorld=(sx,sy)=>({x:(sx-W/2)/cam.z+cam.x,y:(sy-H/2)/cam.z+cam.y});
+const fish=[],bubbles=[],floats=[],sparks=[];let bgCanvas=null;
+function buildBg(){bgCanvas=document.createElement('canvas');bgCanvas.width=WORLD.w;bgCanvas.height=WORLD.h;const c=bgCanvas.getContext('2d');
+  const g=c.createLinearGradient(0,0,0,WORLD.h);g.addColorStop(0,'#2fa6e0');g.addColorStop(.5,'#1c7fc0');g.addColorStop(1,'#0e4f8a');c.fillStyle=g;c.fillRect(0,0,WORLD.w,WORLD.h);
+  let s=7;const R=()=>{s=(s*16807)%2147483647;return s/2147483647};
+  for(let i=0;i<90;i++){const x=R()*WORLD.w,y=R()*WORLD.h,r=60+R()*160;const gg=c.createRadialGradient(x,y,0,x,y,r);gg.addColorStop(0,'rgba(230,210,160,.28)');gg.addColorStop(1,'rgba(230,210,160,0)');c.fillStyle=gg;c.fillRect(x-r,y-r,r*2,r*2)}
+  for(let i=0;i<70;i++){const x=R()*WORLD.w,y=R()*WORLD.h;c.strokeStyle=`rgba(${R()<.5?'60,160,90':'40,120,80'},.45)`;c.lineWidth=4;c.lineCap='round';c.beginPath();c.moveTo(x,y);for(let k=1;k<6;k++)c.lineTo(x+Math.sin(k)*6,y-k*12);c.stroke()}
+  for(let i=0;i<60;i++){const x=R()*WORLD.w,y=R()*WORLD.h;c.fillStyle=['#ff8fb0','#ffb37a','#c9a0ff','#7fe3d8'][i%4];c.globalAlpha=.5;ell(c,x,y,6+R()*6,4+R()*4);c.fill();c.globalAlpha=1}
+  for(let i=0;i<40;i++)drawShell(c,R()*WORLD.w,R()*WORLD.h,.4+R()*.3,['#ffd1e6','#ffe9c2','#e6dcff'][i%3]);
+  // path
+  const pts=[[SPOTS.summit.x,SPOTS.summit.y],...REALMS.map(r=>[r.x,r.y]),[SPOTS.gilded.x,SPOTS.gilded.y]];
+  c.strokeStyle='rgba(255,240,210,.35)';c.lineWidth=26;c.lineCap='round';c.lineJoin='round';c.setLineDash([2,34]);c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.stroke();c.setLineDash([]);
+}
+function initFx(){for(let i=0;i<16;i++)fish.push({x:Math.random()*WORLD.w,y:Math.random()*WORLD.h,v:(20+Math.random()*30)*(Math.random()<.5?-1:1),s:.7+Math.random()*.8,c:['#ffb347','#ff6f91','#7fd8ff','#ffe066','#b39dff'][i%5],ph:Math.random()*9});
+  for(let i=0;i<26;i++)bubbles.push({x:Math.random(),y:Math.random(),r:2+Math.random()*5,v:.03+Math.random()*.06,ph:Math.random()*9})}
+function floatText(x,y,txt,col='#fff'){floats.push({x,y,txt,col,t:0})}
+function burst(x,y,col,n=12){for(let i=0;i<n;i++){const a=Math.random()*7,v=40+Math.random()*90;sparks.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-40,t:0,c:col})}}
+function drawFish(c,x,y,s,col,flip,t){c.save();c.translate(x,y);c.scale(flip?-s:s,s);c.globalAlpha=.85;c.fillStyle=col;ell(c,0,0,14,7);c.fill();c.beginPath();c.moveTo(-11,0);c.lineTo(-22,-7+Math.sin(t*8)*2);c.lineTo(-22,7+Math.sin(t*8)*2);c.closePath();c.fill();c.fillStyle='#fff';ell(c,7,-2,2.4,2.4);c.fill();c.fillStyle='#222';ell(c,7.6,-2,1.2,1.2);c.fill();c.restore();c.globalAlpha=1}
+function us(){return 1/clamp(cam.z,.45,1.2)}
+function bubbleIcon(c,x,y,txt,t,col='#fff'){const k=us(),r=19*k,bob=Math.sin(t*3)*3;c.save();c.translate(x,y+bob);c.fillStyle=col;c.strokeStyle='#2b8ee0';c.lineWidth=2.5*k;c.beginPath();c.arc(0,0,r,0,7);c.fill();c.stroke();c.beginPath();c.moveTo(-5*k,r-1);c.lineTo(0,r+7*k);c.lineTo(5*k,r-1);c.fill();c.font=`${20*k}px sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillStyle='#000';c.fillText(txt,0,1);c.restore()}
+function label(c,x,y,txt,bg='rgba(8,40,78,.85)',sz=14){const k=us();c.font=`800 ${sz*k}px Trebuchet MS,sans-serif`;const w=c.measureText(txt).width+14*k;c.fillStyle=bg;rr(c,x-w/2,y-11*k,w,22*k,11*k);c.fill();c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';c.fillText(txt,x,y+.5)}
+const swim=new Map();
+function swimPos(m,cx,cy,rx,ry,dt,spd){let a=swim.get(m.id);if(!a||a.cx!==cx||a.rx!==rx){a={cx,rx,x:cx+rnd(-rx,rx)*.9,y:cy+rnd(-ry,ry)*.8,tx:cx,ty:cy,ph:Math.random()*9,w:0};swim.set(m.id,a)}
+  if(asleep(m))return a;const dx=a.tx-a.x,dy=a.ty-a.y,d=Math.hypot(dx,dy);if(d<3){a.w-=dt;if(a.w<=0){const ang=Math.random()*7,q=Math.sqrt(Math.random());a.tx=cx+Math.cos(ang)*rx*q;a.ty=cy+Math.sin(ang)*ry*q;a.w=rnd(.4,2.2)}}else{a.x+=dx/d*spd*dt;a.y+=dy/d*spd*dt;a.flip=dx<0}return a}
+
+function drawWorld(t,dt){const c=ctx;c.setTransform(DPR,0,0,DPR,0,0);c.fillStyle='#0b4a7a';c.fillRect(0,0,W,H);
+  c.setTransform(DPR*cam.z,0,0,DPR*cam.z,DPR*(W/2-cam.x*cam.z),DPR*(H/2-cam.y*cam.z));
+  c.drawImage(bgCanvas,0,0);
+  for(const f of fish){f.x+=f.v*dt;if(f.x<-60)f.x=WORLD.w+60;if(f.x>WORLD.w+60)f.x=-60;drawFish(c,f.x,f.y+Math.sin(t+f.ph)*8,f.s,f.c,f.v<0,t+f.ph)}
+  drawSummit(c,t,SPOTS.summit,false);drawArrive(c,t);drawLounge(c,t,dt);drawSummit(c,t,SPOTS.gilded,true);
+  REALMS.forEach((R,i)=>drawRealmDome(c,i,t,dt));
+  for(let i=sparks.length-1;i>=0;i--){const p=sparks[i];p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=60*dt;if(p.t>1){sparks.splice(i,1);continue}c.globalAlpha=1-p.t;star(c,p.x,p.y,5,p.c);c.globalAlpha=1}
+  const k=us();for(let i=floats.length-1;i>=0;i--){const f=floats[i];f.t+=dt;if(f.t>1.5){floats.splice(i,1);continue}c.globalAlpha=Math.min(1,(1.5-f.t)*2);c.font=`900 ${22*k}px Trebuchet MS,sans-serif`;c.textAlign='center';c.lineWidth=4*k;c.strokeStyle='rgba(0,30,60,.7)';c.strokeText(f.txt,f.x,f.y-f.t*50);c.fillStyle=f.col;c.fillText(f.txt,f.x,f.y-f.t*50);c.globalAlpha=1}
+  waterFx(c,t,dt)}
+function waterFx(c,t,dt){c.setTransform(DPR,0,0,DPR,0,0);c.globalCompositeOperation='lighter';
+  for(let i=0;i<5;i++){const x=W*(i/4)+Math.sin(t*.25+i)*80,w=60+40*Math.sin(t*.3+i*2);const g=c.createLinearGradient(x,0,x-W*.25,H);g.addColorStop(0,'rgba(200,240,255,.09)');g.addColorStop(1,'rgba(200,240,255,0)');c.fillStyle=g;c.beginPath();c.moveTo(x-w/2,0);c.lineTo(x+w/2,0);c.lineTo(x+w/2-W*.25,H);c.lineTo(x-w*1.5-W*.25,H);c.fill()}
+  c.globalCompositeOperation='source-over';
+  for(const b of bubbles){b.y-=b.v*dt;if(b.y<-.05){b.y=1.05;b.x=Math.random()}const x=b.x*W+Math.sin(t*1.5+b.ph)*10,y=b.y*H;c.strokeStyle='rgba(255,255,255,.45)';c.lineWidth=1.2;c.beginPath();c.arc(x,y,b.r,0,7);c.stroke()}
+  const vg=c.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.8);vg.addColorStop(0,'rgba(0,20,50,0)');vg.addColorStop(1,'rgba(0,20,50,.32)');c.fillStyle=vg;c.fillRect(0,0,W,H)}
+function drawRealmDome(c,i,t,dt){const R=REALMS[i],own=S.realms[i],x=R.x,y=R.y,r=125;
+  c.fillStyle='rgba(0,30,60,.25)';ell(c,x,y+r*.95,r*.95,r*.22);c.fill();
+  // sand base
+  c.fillStyle=R.th[2];ell(c,x,y+r*.78,r*.98,r*.3);c.fill();
+  const g=c.createRadialGradient(x-r*.3,y-r*.4,r*.1,x,y,r);g.addColorStop(0,lighten(R.th[1],.3));g.addColorStop(.7,R.th[1]);g.addColorStop(1,R.th[0]);
+  c.save();c.beginPath();c.arc(x,y,r,0,7);c.clip();c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2);c.fillStyle=R.th[2];ell(c,x,y+r*.95,r*1.1,r*.35);c.fill();
+  if(own){const rm=S.realms[i];rm.decor.forEach((id,k)=>{if(!id)return;const a=Math.PI*(.15+k*.14);c.font='30px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(DEC[id].e,x+Math.cos(Math.PI-a)*r*.68,y+r*.6+Math.sin(a)*8)});
+    for(const m of residents(i)){if(m.away)continue;const a=swimPos(m,x,y-10,r*.55,r*.38,dt,18);drawMermaid(c,a.x,a.y,.5,MER[m.type],t,{flip:a.flip,ph:a.ph,sleep:asleep(m)})}}
+  c.restore();
+  c.strokeStyle='rgba(255,255,255,.75)';c.lineWidth=4;c.beginPath();c.arc(x,y,r,0,7);c.stroke();c.fillStyle='rgba(255,255,255,.35)';ell(c,x-r*.42,y-r*.5,r*.25,r*.1);c.fill();
+  if(!own){c.fillStyle='rgba(10,40,80,.55)';c.beginPath();c.arc(x,y,r,0,7);c.fill();const cost=R.p?R.p+' 💎':fmt(R.c)+' 🪙';c.font='900 30px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';c.fillText(S.lvl>=R.lvl?'🔓':'🔒',x,y-22);label(c,x,y+16,S.lvl>=R.lvl?cost:'Level '+R.lvl)}
+  label(c,x,y+r+20,R.n+(own?'  '+'⭐'.repeat(stars(i))+'☆'.repeat(3-stars(i)):''),own?'rgba(8,40,78,.85)':'rgba(8,40,78,.6)');
+  if(own){const rm=S.realms[i];const sleepers=residents(i).some(asleep);
+    if(rm.pearls>0)bubbleIcon(c,x+r*.55,y-r*.85,'💎',t,'#f1e6ff');
+    if(sleepers)bubbleIcon(c,x-r*.55,y-r*.85,'💤',t+1,'#e6f0ff');
+    if(rm.coins>=Math.max(20,CHEST[REALMS[i].t]*.03))bubbleIcon(c,x,y-r-14,'🪙',t,rm.coins>=CHEST[REALMS[i].t]?'#fff4b0':'#fff')}}
+function drawSummit(c,t,p,gild){const x=p.x,y=p.y,r=p.r;
+  c.fillStyle='rgba(0,30,60,.25)';ell(c,x,y+r*.8,r,r*.25);c.fill();
+  const base=gild?'#e6c25a':'#9fb2c8',tip=gild?'#fff2b0':'#e6eef7';
+  c.fillStyle=base;c.beginPath();c.moveTo(x-r,y+r*.8);c.quadraticCurveTo(x-r*.5,y-r*.2,x-r*.15,y-r*.9);c.lineTo(x+r*.15,y-r*.9);c.quadraticCurveTo(x+r*.5,y-r*.2,x+r,y+r*.8);c.closePath();c.fill();
+  c.fillStyle=tip;c.beginPath();c.moveTo(x-r*.3,y-r*.5);c.lineTo(x-r*.15,y-r*.9);c.lineTo(x+r*.15,y-r*.9);c.lineTo(x+r*.3,y-r*.5);c.quadraticCurveTo(x,y-r*.35,x-r*.3,y-r*.5);c.fill();
+  c.fillStyle=gild?'#ffe9a0':'#cdd9e8';rr(c,x-r*.55,y+r*.05,r*1.1,r*.28,14);c.fill();
+  coral(c,x-r*.8,y+r*.75,'#ff7eb6',.9);coral(c,x+r*.8,y+r*.75,'#9b6bff',.8);
+  const song=gild?S.gsong:S.song;
+  if(gild&&!gildedOpen()){c.fillStyle='rgba(10,40,80,.45)';c.beginPath();c.arc(x,y,r,0,7);c.fill();c.font='900 30px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('🔒',x,y-10)}
+  if(song){const a=S.m.find(m=>m.id===song.a),b=S.m.find(m=>m.id===song.b);if(a)drawMermaid(c,x-r*.28,y-r*.05,.55,MER[a.type],t,{ph:1});if(b)drawMermaid(c,x+r*.28,y-r*.05,.55,MER[b.type],t,{flip:true,ph:2});
+    if(now()<song.end){for(let i=0;i<3;i++){const p2=((t*.5+i/3)%1);c.globalAlpha=1-p2;c.fillStyle='#fff';c.font='22px sans-serif';c.textAlign='center';c.fillText(['🎵','🎶','♪'][i],x+Math.sin(t*2+i*2)*r*.4,y-r*.4-p2*80)}c.globalAlpha=1;label(c,x,y+r+20,'🎶 '+fmtT(song.end-now()))}
+    else bubbleIcon(c,x,y-r-12,'✨',t)}
+  else label(c,x,y+r+20,gild?'Gilded Summit':'Singing Summit')}
+function coral(c,x,y,col,s){c.save();c.translate(x,y);c.scale(s,s);c.strokeStyle=col;c.lineCap='round';c.lineWidth=6;const br=(l,a,d)=>{if(d>3)return;c.save();c.rotate(a);c.beginPath();c.moveTo(0,0);c.lineTo(0,-l);c.stroke();c.translate(0,-l);c.lineWidth=Math.max(2,6-d*1.3);br(l*.7,-.5,d+1);br(l*.7,.45,d+1);c.restore()};br(22,0,0);c.restore()}
+function drawArrive(c,t){const p=SPOTS.arrive,x=p.x,y=p.y,r=p.r;
+  for(let i=0;i<12;i++){const a=i/12*7;c.fillStyle=i%2?'#8f9cb0':'#a9b6c8';ell(c,x+Math.cos(a)*r*.85,y+Math.sin(a)*r*.55,14,10);c.fill()}
+  const g=c.createRadialGradient(x,y,2,x,y,r*.8);g.addColorStop(0,'#fff');g.addColorStop(.4,'#c69bff');g.addColorStop(1,'#3a7fd0');c.fillStyle=g;ell(c,x,y,r*.75,r*.48);c.fill();
+  c.strokeStyle='rgba(255,255,255,.7)';c.lineWidth=3;for(let i=0;i<3;i++){c.beginPath();c.ellipse(x,y,r*(.2+i*.16),r*(.13+i*.1),0,t*(1.4+i*.3)+i,t*(1.4+i*.3)+i+2.2);c.stroke()}
+  S.arr.forEach((a,i)=>{drawShell(c,x-30+i*30,y+r*.5,.8,MER[a.type].tail==='rainbow'?'#ff9bd0':MER[a.type].tail,t,now()>=a.end?.12:0)});
+  const ready=S.arr.some(a=>now()>=a.end);if(ready)bubbleIcon(c,x,y-r*.7,'🧜‍♀️',t);else if(S.arr.length)label(c,x,y+r*.95,'🌀 '+fmtT(Math.min(...S.arr.map(a=>a.end))-now()));
+  label(c,x,y+r*.95+(S.arr.length&&!ready?26*us():0),'Arrival Pool')}
+function drawLounge(c,t,dt){const p=SPOTS.lounge,x=p.x,y=p.y,r=p.r;
+  c.fillStyle='#f1dcc0';ell(c,x,y+r*.2,r,r*.55);c.fill();c.fillStyle='#ffd1e6';rr(c,x-r*.8,y-r*.2,r*1.6,r*.5,20);c.fill();c.fillStyle='#ffb3d1';rr(c,x-r*.8,y-r*.45,r*1.6,r*.3,16);c.fill();
+  for(let i=0;i<5;i++){c.fillStyle='#ffe4f0';c.beginPath();c.arc(x-r*.6+i*r*.3,y-r*.48,r*.17,Math.PI,0);c.fill()}
+  const ls=lounge();ls.slice(0,6).forEach((m,i)=>{if(m.away)return;drawMermaid(c,x-r*.6+(i%6)*r*.24,y-r*.05+Math.sin(t+i)*3,.42,MER[m.type],t,{ph:i,sleep:asleep(m)})});
+  label(c,x,y+r*.95,`Lounge ${ls.length}/${loungeCap()}`)}
+
+/* ===================== REALM VIEW ===================== */
+let RV=null;// {ri}
+const RVL={slots:[],chest:{x:0,y:0,r:0},area:{}};
+function layoutRV(){const fl=H*.8;RVL.floor=fl;RVL.slots=[.09,.23,.37,.63,.77,.91].map((f,i)=>({x:W*f,y:fl-6+(i%2)*14}));RVL.chest={x:W*.5,y:fl+H*.06,r:Math.min(W,H)*.07};RVL.area={x0:W*.12,x1:W*.88,y0:H*.2,y1:fl-H*.12};RVL.s=clamp(Math.min(W,H)/330,1,2.3)}
+function openRealm(ri){RV={ri};UI.realm=ri;$('#rv').classList.remove('hidden');['#nav','#side','#zoomBtns','#questTip'].forEach(s=>$(s).classList.add('hidden'));swim.clear();updRV()}
+function closeRealm(){RV=null;$('#rv').classList.add('hidden');['#nav','#side','#zoomBtns'].forEach(s=>$(s).classList.remove('hidden'));swim.clear();updHud()}
+function updRV(){if(!RV)return;const ri=RV.ri,R=REALMS[ri],rm=S.realms[ri];const sm=stars(ri);$('#rvTitle').textContent=R.n+'  '+'⭐'.repeat(sm)+'☆'.repeat(3-sm);
+  $('#rvSub').textContent=`🎨 ${decorPct(ri)}% decorated · 🧜‍♀️ ${residents(ri).length}/5 · 🪙 ${fmt(realmRate(ri)*60)}/min`}
+function drawRV(t,dt){const c=rctx,ri=RV.ri,R=REALMS[ri],rm=S.realms[ri];c.setTransform(DPR,0,0,DPR,0,0);
+  const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,lighten(R.th[1],.2));g.addColorStop(.55,R.th[0]);g.addColorStop(1,darken(R.th[0],.3));c.fillStyle=g;c.fillRect(0,0,W,H);
+  // back hills
+  c.fillStyle=rgba(darken(R.th[0],.2),.5);c.beginPath();c.moveTo(0,H*.62);for(let x=0;x<=W;x+=W/8)c.quadraticCurveTo(x+W/16,H*.5+Math.sin(x)*20,x+W/8,H*.62);c.lineTo(W,H);c.lineTo(0,H);c.fill();
+  for(let i=0;i<7;i++){const x=W*(i+.5)/7;c.strokeStyle=rgba(darken(R.th[0],.3),.5);c.lineWidth=6;c.lineCap='round';c.beginPath();c.moveTo(x,H*.75);for(let k=1;k<7;k++)c.lineTo(x+Math.sin(t*1.2+k*.7+i)*6,H*.75-k*H*.05);c.stroke()}
+  c.fillStyle=R.th[2];c.beginPath();c.moveTo(0,RVL.floor-10);c.quadraticCurveTo(W*.5,RVL.floor-40,W,RVL.floor-10);c.lineTo(W,H);c.lineTo(0,H);c.fill();
+  c.fillStyle=rgba(darken(R.th[2],.15),.5);for(let i=0;i<30;i++){ell(c,(i*137)%W,RVL.floor+((i*61)%(H-RVL.floor)),3,2);c.fill()}
+  // decor slots
+  const sz=Math.round(46*RVL.s);
+  RVL.slots.forEach((p,k)=>{const id=rm.decor[k];c.fillStyle='rgba(0,0,0,.15)';ell(c,p.x,p.y+sz*.38,sz*.5,sz*.13);c.fill();
+    if(id){c.font=`${sz}px sans-serif`;c.textAlign='center';c.textBaseline='bottom';c.fillText(DEC[id].e,p.x,p.y+sz*.42)}
+    else{c.strokeStyle='rgba(255,255,255,.55)';c.setLineDash([6,6]);c.lineWidth=2;ell(c,p.x,p.y+sz*.3,sz*.4,sz*.14);c.stroke();c.setLineDash([])}});
+  // chest
+  const ch=RVL.chest;c.save();c.translate(ch.x,ch.y);const k=ch.r/40;c.scale(k,k);c.fillStyle='#8a5a2b';rr(c,-36,-14,72,40,8);c.fill();c.fillStyle='#a8703a';rr(c,-38,-32,76,22,10);c.fill();c.fillStyle='#f0b91c';c.fillRect(-38,-14,76,6);c.fillRect(-5,-20,10,16);
+  if(rm.coins>=1){c.fillStyle='#ffd23a';for(let i=0;i<5;i++){ell(c,-20+i*10,-34-Math.abs(Math.sin(t*2+i))*3,5,3.5);c.fill()}}c.restore();
+  if(rm.coins>=1){c.font=`800 ${13*RVL.s*.8}px Trebuchet MS,sans-serif`;c.textAlign='center';c.fillStyle='#fff';c.strokeStyle='rgba(0,30,60,.7)';c.lineWidth=4;const tx2='🪙 '+fmt(rm.coins)+(rm.pearls?'  💎 '+rm.pearls:'');c.strokeText(tx2,ch.x,ch.y+ch.r*1.15);c.fillText(tx2,ch.x,ch.y+ch.r*1.15)}
+  // mermaids
+  const A=RVL.area,cx=(A.x0+A.x1)/2,cy=(A.y0+A.y1)/2;
+  RV.hits=[];for(const m of residents(ri)){if(m.away)continue;const sl=asleep(m);const a=swimPos(m,cx,cy,(A.x1-A.x0)/2,(A.y1-A.y0)/2,dt,40*RVL.s);
+    const yy=sl?Math.min(A.y1+H*.05,RVL.floor-30*RVL.s):a.y;if(sl){a.y+=(yy-a.y)*dt*2}
+    const md=mood(m);drawMermaid(c,a.x,a.y,RVL.s*.95,MER[m.type],t,{flip:a.flip,ph:a.ph,sleep:sl,sad:happy(m)<=1});
+    c.font=`${18*RVL.s*.8}px sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(sl?'💤':md.e,a.x+24*RVL.s,a.y-50*RVL.s);
+    c.font=`800 ${12*RVL.s*.85}px Trebuchet MS,sans-serif`;c.fillStyle='#fff';c.strokeStyle='rgba(0,30,60,.6)';c.lineWidth=3;c.strokeText(MER[m.type].name,a.x,a.y+58*RVL.s);c.fillText(MER[m.type].name,a.x,a.y+58*RVL.s);
+    RV.hits.push({m,x:a.x,y:a.y})}
+  for(let i=sparks.length-1;i>=0;i--){const p=sparks[i];if(!p.rv)continue;p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=60*dt;if(p.t>1){sparks.splice(i,1);continue}c.globalAlpha=1-p.t;star(c,p.x,p.y,6,p.c);c.globalAlpha=1}
+  waterFx(c,t,dt)}
+function rvBurst(x,y,col,n=14){for(let i=0;i<n;i++){const a=Math.random()*7,v=60+Math.random()*120;sparks.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-60,t:0,c:col,rv:1})}}
+$('#rvBack').onclick=()=>{SFX.tap();closeRealm()};
+rcv.addEventListener('pointerup',e=>{if(!RV)return;audio();const x=e.clientX,y=e.clientY;
+  const ch=RVL.chest;if(Math.hypot(x-ch.x,y-ch.y)<ch.r*1.4){collectRealm(RV.ri);return}
+  let best=null,bd=1e9;for(const h of RV.hits||[]){const d=Math.hypot(x-h.x,y-(h.y-10*RVL.s));if(d<bd){bd=d;best=h}}
+  if(best&&bd<60*RVL.s){SFX.tap();if(asleep(best.m)){wakeMer(best.m);return}openMerCard(best.m.id);return}
+  RVL.slots.forEach((p,k)=>{if(Math.hypot(x-p.x,y-p.y)<46*RVL.s*.6){UI.dslot=k;openDecorate(RV.ri)}})});
+document.querySelectorAll('[data-rv]').forEach(b=>b.onclick=()=>{audio();SFX.tap();const ri=RV.ri;({collect:()=>collectRealm(ri),decor:()=>{UI.dslot=null;openDecorate(ri)},mers:()=>openRealmMers(ri),wake:()=>{wakeRealm(ri,true)}})[b.dataset.rv]()});
+
+/* ===================== GAME LOGIC ===================== */
+function addXP(n){if(S.lvl>=MAX_LVL)return;S.xp+=Math.max(0,Math.round(n));while(S.lvl<MAX_LVL&&S.xp>=xpNeed(S.lvl)){S.xp-=xpNeed(S.lvl);S.lvl++;onLevel()}}
+function onLevel(){const L=S.lvl,pr=L%5===0?5:2;S.pearls+=pr;const coins=250*L;S.coins+=coins;SFX.lvl();const un=[];REALMS.forEach(R=>{if(R.lvl===L)un.push(R.n)});STD.forEach(k=>{if(MER[k].tr.length===1&&MER[k].lvl===L)un.push(MER[k].name+' in the Store')});
+  toast(`⭐ Level ${L}! +${pr} 💎 +${fmt(coins)} 🪙`,'gold');if(un.length)setTimeout(()=>toast('🔓 New: '+un.join(', ')),700)}
+function pay(c,p=0){if(S.coins<c){toast('Not enough coins 🪙','bad');SFX.bad();return false}if(S.pearls<p){toast('Not enough pearls 💎','bad');SFX.bad();return false}S.coins-=c;S.pearls-=p;return true}
+function collectRealm(ri,silent){const rm=S.realms[ri];const n=Math.floor(rm.coins),p=rm.pearls;wakeRealm(ri,false);if(n<1&&!p){if(!silent&&RV)toast('The treasure chest is empty right now');return 0}
+  rm.coins-=n;rm.pearls=0;S.coins+=n;S.pearls+=p;stAdd('collect');stAdd('coinsEarned',n);addXP(n/40+p*10);if(!silent)SFX.coin();
+  const R=REALMS[ri];floatText(R.x,R.y-140,'+'+fmt(n)+' 🪙'+(p?' +'+p+' 💎':''),'#ffe36b');if(RV&&RV.ri===ri)rvBurst(RVL.chest.x,RVL.chest.y,'#ffe36b');if(p&&!silent)toast(`💎 Your 3-star realm made ${p} pearl${p>1?'s':''}!`,'gold');updRV();return n}
+function wakeMer(m){m.awake=now()+AWAKE;SFX.pop();stAdd('wakes');const a=swim.get(m.id);if(a&&RV)rvBurst(a.x,a.y-40,'#fff6a0',8)}
+function wakeRealm(ri,loud){let n=0;for(const m of residents(ri))if(asleep(m)){wakeMer(m);n++}if(loud){if(n)toast(`⏰ Woke up ${n} sleepy mermaid${n>1?'s':''}!`,'good');else toast('Everyone is already awake 😊')}return n}
+function collectAll(){let tot=0,w=0;for(const ri of ownedRealms()){tot+=collectRealm(ri,true)}for(const m of lounge())if(asleep(m)){m.awake=now()+AWAKE;w++}if(tot){SFX.coin();toast('Collected '+fmt(tot)+' 🪙 and woke everyone ⏰','gold')}else toast('Everyone is awake ⏰')}
+function buyRealm(i){const R=REALMS[i];if(S.realms[i]||S.lvl<R.lvl)return;if(!pay(R.c||0,R.p||0))return;S.realms[i]=newRealm();stAdd('realms');addXP(60+i*30);SFX.lvl();toast(`🏝️ ${R.n} is yours!`,'gold');burst(R.x,R.y,'#fff6a0',24);closeModal()}
+function homeSpace(home){if(home==='lounge')return loungeCap()-lounge().length;return 5-residents(+home.slice(1)).length}
+function moveMer(m,home){if(homeSpace(home)<1){toast('No room there','bad');return false}m.home=home;swim.delete(m.id);SFX.pop();return true}
+// SINGING
+function canSing(m){return m&&!m.away&&!asleep(m)}
+function callOutcome(A,B){const da=MER[A.type],db=MER[B.type];
+  const U=[...new Set([...da.tr,...db.tr].filter(t=>TR[t]))];const has=(...k)=>k.every(x=>U.includes(x));const ha=happy(A),hb=happy(B),crit=ha+hb,both=ha===4&&hb===4,h=hour(),R=Math.random;
+  if(R()<Math.max(0,.32-crit*.04))return null;
+  for(const L of LIMITED){const d=MER[L[0]];if(inSeason(d)&&has(...d.pair)&&R()<(both?.15:.08))return d.id}
+  if(da.tr.length===3&&db.tr.length===3&&both&&R()<.08)return'pearlprincess';
+  if((h>=20||h<6)&&has('blue','purple')&&R()<.08)return'starla';
+  if(U.length>=6&&R()<.1)return'prisma';
+  if(has('aqua','purple')&&both&&R()<.1)return'crystalline';
+  if((h>=20||h<6)&&has('purple','pink')&&R()<.08)return'moonbeam';
+  if(h>=6&&h<11&&has('red','gold')&&R()<.08)return'sunburst';
+  if(h<4&&R()<.05)return'nocturna';
+  const cands=STD.filter(k=>MER[k].tr.every(x=>U.includes(x)));const k=2.4-crit*.18;const ws=cands.map(c=>1/Math.pow(MER[c].r,k));let tot=ws.reduce((a,b)=>a+b,0),r=R()*tot;
+  for(let i=0;i<cands.length;i++){r-=ws[i];if(r<=0)return cands[i]}return cands[0]}
+function startSong(){const A=S.m.find(m=>m.id===UI.pa),B=S.m.find(m=>m.id===UI.pb);if(!canSing(A)||!canSing(B))return;const cost=songCost(A,B);if(!pay(cost))return;
+  const res=callOutcome(A,B);const sec=res?MER[res].song:Math.round(MER[MER[A.type].r>MER[B.type].r?A.type:B.type].song*.5);
+  S.song={a:A.id,b:B.id,res,end:now()+sec*1000,sec};stAdd('songs');addXP(5+cost/40);SFX.song();UI.pa=UI.pb=null;toast('🎶 The duet has begun!','good');closeModal()}
+function startGSong(){const A=S.m.find(m=>m.id===UI.pa),B=S.m.find(m=>m.id===UI.pb);if(!canSing(A)||!canSing(B))return;if(!pay(50000))return;
+  const U=[...new Set([...MER[A.type].tr,...MER[B.type].tr].filter(t=>TR[t]))];const res='gilded_'+pickR(U);S.gsong={a:A.id,b:B.id,res,end:now()+MER[res].song*1000,sec:MER[res].song};stAdd('gsongs');SFX.song();UI.pa=UI.pb=null;toast('✨ A golden song rises…','gold');closeModal()}
+function finishSong(g){const s=g?S.gsong:S.song;if(!s||now()<s.end)return;if(!s.res){if(g)S.gsong=null;else S.song=null;toast('🎵 No one answered the song this time… happier singers call better!','bad');SFX.bad();rerender();return}
+  if(S.arr.length>=arrSlots()){toast('The Arrival Pool is full — welcome a mermaid first 🌀','bad');openArrivals();return}
+  S.arr.push({type:s.res,end:now()+s.sec*1000,sung:1});if(g)S.gsong=null;else S.song=null;SFX.magic();const d=MER[s.res];
+  toast(S.seen[s.res]?`🎶 Your song called ${d.name}! She's on her way 🌀`:'🎶 Your song called a NEW mermaid! She\'s on her way 🌀','gold');const p=g?SPOTS.gilded:SPOTS.summit;burst(p.x,p.y-80,'#fff6a0',20);rerender()}
+function summon(type,coins,pearls){if(S.arr.length>=arrSlots()){toast('The Arrival Pool is full 🌀','bad');SFX.bad();return}if(!pay(coins,pearls))return;const d=MER[type];
+  S.arr.push({type,end:now()+(isSp(d)?1800:Math.round(d.song/2))*1000});stAdd('summons');addXP(10);SFX.buy();toast(`🌀 ${d.name} is on her way to the Arrival Pool!`,'good');rerender()}
+function welcome(i,home){const a=S.arr[i];if(!a||now()<a.end)return;if(homeSpace(home)<1){toast('No room there','bad');return}S.arr.splice(i,1);const m=newMer(a.type,home);S.m.push(m);const isNew=!S.seen[a.type];S.seen[a.type]=1;stAdd('arrived');const d=MER[a.type];addXP(15+(isSp(d)?120:d.r*8)+(isNew?40:0));SFX.magic();burst(SPOTS.arrive.x,SPOTS.arrive.y,'#fff6a0',18);
+  if(isNew){stAdd('discovered');openDiscovery(a.type)}else{toast(`✨ ${d.name} settled into her new home!`,'good');closeModal()}}
+function releaseMer(m){if(m.away)return;const v=sellValue(MER[m.type]);S.m=S.m.filter(x=>x.id!==m.id);S.coins+=v;swim.delete(m.id);SFX.coin();toast(`👋 ${MER[m.type].name} swam off to new adventures (+${fmt(v)} 🪙)`)}
+// EXPLORE
+function exCost(m,e){const d=MER[m.type];return Math.round((60*Math.pow(d.tr.length,2)+25*d.r)*e.m/10)*10}
+function startExplore(mid,eid){const m=S.m.find(x=>x.id===mid),e=EXPLORE.find(x=>x.id===eid);if(!m||m.away)return;const c=exCost(m,e);if(!pay(c))return;m.away=1;S.ex.push({m:m.id,e:e.id,end:now()+e.t*1000,cost:c});stAdd('explore');SFX.magic();toast(`🧭 ${MER[m.type].name} set off on a ${e.n}!`,'good');closeModal();if(RV)updRV()}
+function rollItem(m,e,kind){const d=MER[m.type],r=isSp(d)?12:d.r,li=EXPLORE.indexOf(e);const rc=.03+r*.012+li*.04,uc=.25+r*.025+li*.05;const x=Math.random();const tier=x<rc?2:x<rc+uc?1:0;
+  if(kind==='tk'){if(Math.random()<.35)return m.tkid;return pickR(TRINKETS.filter(t=>t.r===tier)).id}return pickR(DECOR.filter(t=>t.r===tier)).id}
+function finishExplore(i){const ex=S.ex[i];if(!ex||now()<ex.end)return;const m=S.m.find(x=>x.id===ex.m),e=EXPLORE.find(x=>x.id===ex.e);S.ex.splice(i,1);if(!m)return;m.away=0;m.awake=now()+AWAKE;
+  const coins=Math.round(ex.cost*rnd(1.2,1.9));S.coins+=coins;const found=[`${fmt(coins)} 🪙`];
+  for(let k=0;k<e.rolls;k++){const x=Math.random();if(x<.5){const id=rollItem(m,e,'decor');S.bag.decor[id]=(S.bag.decor[id]||0)+1;found.push(DEC[id].e+' '+DEC[id].n)}else if(x<.9){const id=rollItem(m,e,'tk');S.bag.tk[id]=(S.bag.tk[id]||0)+1;found.push(TK[id].e+' '+TK[id].n)}}
+  if(Math.random()<e.pearl){const p=e.id==='long'?2:1;S.pearls+=p;found.push(p+' 💎')}
+  if(Math.random()<e.friend&&S.arr.length<arrSlots()){const pool=STD.filter(k=>MER[k].r<=6);const t2=pickR(pool);S.arr.push({type:t2,end:now()+60000});found.push('a new friend: '+MER[t2].name+'! 🧜‍♀️')}
+  addXP(20*e.m);stAdd('exploresDone');SFX.lvl();return{m,found}}
+function claimExplores(){const out=[];for(let i=S.ex.length-1;i>=0;i--){if(now()>=S.ex[i].end){const r=finishExplore(i);if(r)out.push(r)}}if(out.length)openModal('Explorers are back! 🧭',()=>out.map(r=>`<div class="row"><img src="${portrait(r.m.type)}"><div class="info"><div class="t">${MER[r.m.type].name} found:</div><div class="s">${r.found.join('<br>')}</div></div></div>`).join('')+`<button class="btn wide y" data-a="close">Wonderful! 💖</button>`);if(RV)updRV()}
+function giveTrinket(m){if(m.tk)return;if(!(S.bag.tk[m.tkid]>0)){toast('You don\'t have that trinket yet','bad');return}S.bag.tk[m.tkid]--;m.tk=true;stAdd('gifts');addXP(15);SFX.magic();toast(`💝 ${MER[m.type].name} loves her ${TK[m.tkid].n}!`,'good');rerender()}
+function rerollPrefs(m){const c=rerollCost(m);if(!pay(0,c))return;const had=m.tk?m.tkid:null;rollPrefs(m);if(had){S.bag.tk[had]=(S.bag.tk[had]||0)+1}stAdd('rerolls');SFX.magic();toast('🔮 Her wishes have changed!','good');rerender()}
+function rerollCost(m){const d=MER[m.type];return isSp(d)?10:Math.max(2,Math.ceil(d.r/2)+1)}
+function placeDecor(ri,k,id){const rm=S.realms[ri];if(id&&!(S.bag.decor[id]>0))return;const old=rm.decor[k];if(old)S.bag.decor[old]=(S.bag.decor[old]||0)+1;rm.decor[k]=id||null;if(id){S.bag.decor[id]--;stAdd('decorPlaced');addXP(5)}SFX.pop();updRV();rerender()}
+function speedUp(kind,i){let end;if(kind==='song')end=S.song.end;else if(kind==='gsong')end=S.gsong.end;else if(kind==='arr')end=S.arr[i].end;else end=S.ex[i].end;const c=spCost((end-now())/1000);if(!pay(0,c))return;const n=now()-1;
+  if(kind==='song')S.song.end=n;else if(kind==='gsong')S.gsong.end=n;else if(kind==='arr')S.arr[i].end=n;else S.ex[i].end=n;stAdd('speedups');SFX.magic();rerender()}
+function dailyReady(){return now()-(S.daily||0)>=20*3600*1000}
+function claimDaily(){if(!dailyReady())return;const gap=now()-(S.daily||0);S.streak=gap<48*3600*1000?(S.streak||0)+1:1;S.daily=now();const day=((S.streak-1)%7)+1;const coins=200*S.lvl*day,pearls=day===7?5:day%3===0?2:1;S.coins+=coins;S.pearls+=pearls;
+  const id=pickR(DECOR.filter(d=>d.r===(day>=5?1:0))).id;S.bag.decor[id]=(S.bag.decor[id]||0)+1;SFX.lvl();stAdd('daily');toast(`🎁 Day ${day} gift: ${fmt(coins)} 🪙 ${pearls} 💎 ${DEC[id].e}`,'gold');rerender()}
+
+/* ===================== GOALS ===================== */
+const ownedCount=()=>ownedRealms().length;
+const Q=[
+ ['Open Coral Cove and collect coins from the treasure chest',()=>st('collect')>=1,{coins:200,xp:10}],
+ ['Place a decoration in Coral Cove',()=>st('decorPlaced')>=1,{coins:150,xp:10}],
+ ['Sing a duet at the Singing Summit',()=>st('songs')>=1,{pearls:2,xp:15}],
+ ['Welcome a new mermaid from the Arrival Pool',()=>st('arrived')>=1,{coins:300,xp:15}],
+ ['Send a mermaid on an exploration',()=>st('explore')>=1,{coins:300,xp:15}],
+ ['Decorate Coral Cove to 100%',()=>decorPct(0)>=100,{pearls:2,xp:25}],
+ ['Give a mermaid her favorite trinket',()=>st('gifts')>=1,{pearls:1,xp:20}],
+ ['Make a mermaid ecstatic 😍',()=>S.m.some(m=>happy(m)===4),{pearls:3,xp:30}],
+ ['Discover 5 mermaids',()=>disc()>=5,{coins:800,xp:30}],
+ ['Buy Kelp Grove',()=>!!S.realms[1],{coins:500,xp:30}],
+ ['Fill a realm with 5 mermaids',()=>ownedRealms().some(ri=>residents(ri).length>=5),{pearls:2,xp:40}],
+ ['Earn a 1-star realm ⭐',()=>ownedRealms().some(ri=>stars(ri)>=1),{pearls:3,xp:60}],
+ ['Discover 10 mermaids',()=>disc()>=10,{pearls:3,xp:60}],
+ ['Discover all 8 one-color mermaids',()=>TRK.every(t=>S.seen[t]),{pearls:4,xp:80}],
+ ['Earn a 2-star realm ⭐⭐',()=>ownedRealms().some(ri=>stars(ri)>=2),{pearls:4,xp:80}],
+ ['Own 3 realms',()=>ownedCount()>=3,{coins:3000,xp:80}],
+ ['Earn a 3-star realm ⭐⭐⭐',()=>threeStars()>=1,{pearls:8,xp:150}],
+ ['Discover a 3-color mermaid',()=>STD.some(k=>S.seen[k]&&MER[k].tr.length===3),{pearls:3,xp:100}],
+ ['Complete 15 explorations',()=>st('exploresDone')>=15,{pearls:4,xp:120}],
+ ['Discover 20 mermaids',()=>disc()>=20,{pearls:5,xp:150}],
+ ['Upgrade the Lounge',()=>S.loungeLv>=1,{coins:5000,xp:100}],
+ ['Own 6 realms',()=>ownedCount()>=6,{pearls:6,xp:200}],
+ ['Have 3 three-star realms',()=>threeStars()>=3,{pearls:10,xp:300}],
+ ['Discover a rare mermaid',()=>discKind('rare')>=1,{pearls:8,xp:250}],
+ ['Discover a limited edition mermaid',()=>discKind('limited')>=1,{pearls:6,xp:200}],
+ ['Discover 30 mermaids',()=>disc()>=30,{pearls:8,xp:300}],
+ ['Buy a pearl realm',()=>ownedRealms().some(ri=>REALMS[ri].p),{pearls:10,xp:300}],
+ ['Have 6 three-star realms',()=>threeStars()>=6,{pearls:15,xp:500}],
+ ['Discover 45 mermaids',()=>disc()>=45,{pearls:15,xp:600}],
+ ['Have 9 three-star realms and open the Gilded Summit',()=>gildedOpen(),{pearls:25,xp:1000}],
+ ['Call a Gilded mermaid',()=>discKind('gilded')>=1,{pearls:15,xp:800}],
+ ['Discover all 51 color mermaids',()=>STD.every(k=>S.seen[k]),{pearls:30,xp:1500}],
+ ['Discover all 7 rare mermaids',()=>discKind('rare')>=7,{pearls:30,xp:1500}],
+ ['Own all 15 realms',()=>ownedCount()>=15,{pearls:30,xp:1500}],
+ ['Discover all 8 Gilded mermaids',()=>discKind('gilded')>=8,{pearls:40,xp:2000}],
+ ['Have all 15 realms at 3 stars',()=>threeStars()>=15,{pearls:60,xp:3000}]];
+function activeQ(){const a=[];for(let i=0;i<Q.length&&a.length<3;i++)if(!S.claimed[i])a.push(i);return a}
+function claimQ(i){if(S.claimed[i]||!Q[i][1]())return;S.claimed[i]=1;const r=Q[i][2];S.coins+=r.coins||0;S.pearls+=r.pearls||0;addXP(r.xp||0);SFX.lvl();toast('🏆 Goal complete! '+rwText(r),'gold');rerender()}
+function rwText(r){const p=[];if(r.coins)p.push(fmt(r.coins)+' 🪙');if(r.pearls)p.push(r.pearls+' 💎');if(r.xp)p.push(r.xp+' XP');return p.join('  ')}
+
+/* ===================== INPUT (MAP) ===================== */
+const ptrs=new Map();let drag=null,pinch=null;
+cv.addEventListener('pointerdown',e=>{audio();cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(ptrs.size===1)drag={sx:e.clientX,sy:e.clientY,cx:cam.x,cy:cam.y,moved:false,t:performance.now()};
+  else if(ptrs.size===2){const p=[...ptrs.values()];pinch={d:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y),z:cam.z,mx:(p[0].x+p[1].x)/2,my:(p[0].y+p[1].y)/2};drag=null}});
+cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch&&ptrs.size>=2){const p=[...ptrs.values()];const d=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);const b=toWorld(pinch.mx,pinch.my);cam.z=clamp(pinch.z*d/pinch.d,.28,1.6);const a=toWorld(pinch.mx,pinch.my);cam.x+=b.x-a.x;cam.y+=b.y-a.y;clampCam();return}
+  if(!drag)return;const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy;if(Math.hypot(dx,dy)>8)drag.moved=true;if(drag.moved){cam.x=drag.cx-dx/cam.z;cam.y=drag.cy-dy/cam.z;clampCam()}});
+function pend(e){if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);if(drag&&!drag.moved&&performance.now()-drag.t<500&&e.type==='pointerup')tapMap(e.clientX,e.clientY);if(ptrs.size<2)pinch=null;drag=null}
+cv.addEventListener('pointerup',pend);cv.addEventListener('pointercancel',pend);
+cv.addEventListener('wheel',e=>{e.preventDefault();const b=toWorld(e.clientX,e.clientY);cam.z=clamp(cam.z*Math.exp(-e.deltaY*.0015),.28,1.6);const a=toWorld(e.clientX,e.clientY);cam.x+=b.x-a.x;cam.y+=b.y-a.y;clampCam()},{passive:false});
+$('#zIn').onclick=()=>{cam.z=clamp(cam.z*1.25,.28,1.6)};$('#zOut').onclick=()=>{cam.z=clamp(cam.z/1.25,.28,1.6)};
+window.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#modal').classList.contains('hidden'))closeModal();else if(RV)closeRealm()}});
+function tapMap(sx,sy){const w=toWorld(sx,sy);const near=(p,r)=>Math.hypot(w.x-p.x,w.y-p.y)<r;
+  for(let i=0;i<REALMS.length;i++){const R=REALMS[i];
+    if(S.realms[i]&&near({x:R.x,y:R.y-R.y*0-139},34*us())){collectRealm(i);return}
+    if(near(R,135)){SFX.tap();if(S.realms[i])openRealm(i);else openBuyRealm(i);return}}
+  if(near({x:SPOTS.summit.x,y:SPOTS.summit.y-SPOTS.summit.r-12},34*us())&&S.song&&now()>=S.song.end){finishSong(false);return}
+  if(near(SPOTS.summit,SPOTS.summit.r)){SFX.tap();if(S.song&&now()>=S.song.end)finishSong(false);else openSummit(false);return}
+  if(near(SPOTS.gilded,SPOTS.gilded.r)){SFX.tap();if(S.gsong&&now()>=S.gsong.end)finishSong(true);else openSummit(true);return}
+  if(near(SPOTS.arrive,SPOTS.arrive.r)){SFX.tap();openArrivals();return}
+  if(near(SPOTS.lounge,SPOTS.lounge.r)){SFX.tap();openLoungeP();return}}
+
+/* ===================== UI CORE ===================== */
+let panel=null;
+function openModal(title,render,opts={}){if(panel&&opts.push)UI.stack.push(panel);else UI.stack=[];panel={title,render};$('#modal').classList.remove('hidden');UI.confirm=null;renderPanel(true)}
+function renderPanel(top){if(!panel)return;const body=$('#mbody');const sc=body.scrollTop;$('#mtitle').textContent=typeof panel.title==='function'?panel.title():panel.title;body.innerHTML=panel.render();$('#mback').style.display=UI.stack.length?'':'none';body.scrollTop=top?0:sc}
+function rerender(){if(panel)renderPanel();updHud();updRV()}
+function closeModal(){panel=null;UI.stack=[];$('#modal').classList.add('hidden');UI.confirm=null;updRV()}
+function goBack(){if(UI.stack.length){panel=UI.stack.pop();renderPanel(true)}else closeModal()}
+$('#mclose').onclick=()=>{SFX.tap();closeModal()};$('#mback').onclick=()=>{SFX.tap();goBack()};
+$('#modal').addEventListener('pointerdown',e=>{if(e.target.id==='modal')closeModal()});
+$('#mbody').addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el||el.disabled)return;const fn=ACT[el.dataset.a];if(fn){SFX.tap();fn(el.dataset)}});
+document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>{audio();SFX.tap();({store:openStore,mermaids:openMermaids,bag:openBag,goals:openGoals,menu:openMenu})[b.dataset.nav]()});
+$('#giftBtn').onclick=()=>{claimDaily();updHud()};$('#collectBtn').onclick=()=>{collectAll();updHud()};$('#questTip').onclick=()=>{SFX.tap();openGoals()};
+function toast(msg,cls=''){const d=document.createElement('div');d.className='toast '+cls;d.textContent=msg;const box=$('#toasts');box.appendChild(d);while(box.children.length>3)box.firstChild.remove();setTimeout(()=>{d.style.transition='opacity .4s';d.style.opacity=0;setTimeout(()=>d.remove(),400)},3000)}
+const chipT=t=>{const T=TR[t]||SPECIAL[t];return`<span class="chip" style="background:${T.c}">${T.n}</span>`};
+const chips=d=>d.tr.map(chipT).join('')+(d.kind==='limited'?'<span class="chip" style="background:#ff5fa8">Limited</span>':d.kind==='rare'?'<span class="chip" style="background:#9b6bff">Rare</span>':'');
+const starsTxt=d=>'★'.repeat(rarStars(d))+'<span style="opacity:.3">'+'★'.repeat(5-rarStars(d))+'</span>';
+const tm=end=>`<span data-end="${end}">${fmtT(end-now())}</span>`;
+const homeName=m=>m.home==='lounge'?'🛋️ Lounge':REALMS[realmIdx(m)].n;
+function exOf(m){return S.ex.find(x=>x.m===m.id)}
+
+const ACT={
+  close:()=>closeModal(),
+  tab:d=>{UI[d.k]=d.v;renderPanel(true)},
+  buyRealm:d=>buyRealm(+d.i),
+  goRealm:d=>{closeModal();openRealm(+d.i)},
+  pickP:d=>{const id=+d.m;if(UI.pa===id)UI.pa=null;else if(UI.pb===id)UI.pb=null;else if(!UI.pa)UI.pa=id;else UI.pb=id;renderPanel()},
+  sing:()=>startSong(),gsing:()=>startGSong(),
+  finSong:d=>finishSong(d.g==='1'),
+  speed:d=>speedUp(d.k,+d.i),
+  welcome:d=>openWelcome(+d.i),
+  welcomeTo:d=>welcome(+d.i,d.h),
+  summon:d=>summon(d.t,+d.c||0,+d.p||0),
+  mer:d=>openMerCard(+d.m),
+  give:d=>giveTrinket(S.m.find(m=>m.id===+d.m)),
+  reroll:d=>{if(UI.confirm!=='rr'+d.m){UI.confirm='rr'+d.m;renderPanel();return}rerollPrefs(S.m.find(m=>m.id===+d.m))},
+  wake:d=>{wakeMer(S.m.find(m=>m.id===+d.m));rerender()},
+  moveTo:d=>openMoveM(+d.m),
+  doMove:d=>{const m=S.m.find(x=>x.id===+d.m);if(moveMer(m,d.h)){toast(`${MER[m.type].name} moved to ${homeName(m)} 💖`,'good');goBack();rerender()}},
+  release:d=>{const m=S.m.find(x=>x.id===+d.m);if(UI.confirm!=='rel'+m.id){UI.confirm='rel'+m.id;renderPanel();return}releaseMer(m);closeModal()},
+  explore:d=>openExplore(+d.m),
+  doExplore:d=>startExplore(+d.m,d.e),
+  exClaim:()=>claimExplores(),
+  dslot:d=>{UI.dslot=+d.k;renderPanel()},
+  place:d=>placeDecor(+d.r,UI.dslot,d.id),
+  unplace:d=>placeDecor(+d.r,UI.dslot,null),
+  buyDecor:d=>{const D=DEC[d.id],[c,p]=DEC_PRICE[D.r];if(!pay(c,p))return;S.bag.decor[d.id]=(S.bag.decor[d.id]||0)+1;SFX.buy();toast(`${D.e} ${D.n} added to your treasures`,'good');rerender()},
+  buyTk:d=>{const T=TK[d.id];if(!pay(0,TK_PRICE[T.r]))return;S.bag.tk[d.id]=(S.bag.tk[d.id]||0)+1;SFX.buy();toast(`${T.e} ${T.n} added to your treasures`,'good');rerender()},
+  upLounge:()=>{const n=LOUNGE_UP[S.loungeLv+1];if(!n||!pay(n[1]))return;S.loungeLv++;SFX.magic();toast('🛋️ The Lounge now fits '+loungeCap()+' mermaids','good');rerender()},
+  upArr:()=>{const n=ARR_UP[S.arrLv+1];if(!n||!pay(n[1]))return;S.arrLv++;SFX.magic();toast('🌀 The Arrival Pool now holds '+arrSlots(),'good');rerender()},
+  claim:d=>claimQ(+d.i),
+  daily:()=>claimDaily(),
+  collectAll:()=>{collectAll();rerender()},
+  toggle:d=>{S[d.k]=!S[d.k];renderPanel()},
+  howto:()=>openModal('How to play',howtoHTML,{push:true}),
+  whatsnew:()=>openModal("What's new",wnHTML,{push:true}),
+  backup:()=>openBackup(),
+  copySave:()=>{const t=$('#saveOut');t.select();try{navigator.clipboard.writeText(t.value).then(()=>toast('Save code copied 📋','good'),()=>{document.execCommand('copy');toast('Save code copied 📋','good')})}catch(e){document.execCommand('copy');toast('Save code copied 📋','good')}},
+  loadSave:()=>{try{const txt=$('#saveIn').value.trim();const d=JSON.parse(decodeURIComponent(escape(atob(txt))));if(!d||d.v!==2)throw 0;S=d;save();swim.clear();closeModal();if(RV)closeRealm();toast('🌊 Your reef was loaded!','gold')}catch(e){toast('That save code didn\'t work','bad')}},
+  reset:()=>{if(UI.confirm!=='reset'){UI.confirm='reset';renderPanel();return}localStorage.removeItem(SAVE_KEY);newGame();swim.clear();closeModal();if(RV)closeRealm();cam.x=750;cam.y=0;clampCam();toast('A brand new reef awaits 🌊')},
+  viewType:d=>openTypeInfo(d.t),
+  goStore:d=>{UI.storeTab=d.v;openStore()}};
+
+/* ===================== PANELS ===================== */
+function openBuyRealm(i){const R=REALMS[i];openModal(R.n,()=>{const lock=S.lvl<R.lvl;return`<div class="row"><div class="emo" style="background:linear-gradient(${R.th[1]},${R.th[0]})">🏝️</div><div class="info"><div class="t">${R.n}</div><div class="s">A new realm for 5 mermaids with 6 decoration spots.<br>Tier ${R.t} — ${R.t>2?'needs fancier decor to reach 100%':'easy to decorate'} · chest holds ${fmt(CHEST[R.t])} 🪙</div></div></div>
+  ${lock?`<button class="btn wide" disabled>🔒 Reach level ${R.lvl}</button>`:`<button class="btn wide ${R.p?'p':''}" data-a="buyRealm" data-i="${i}" ${(R.p?S.pearls<R.p:S.coins<R.c)?'disabled':''}>Buy for ${R.p?R.p+' 💎':fmt(R.c)+' 🪙'}</button>`}`})}
+function merRow(m,extra=''){const d=MER[m.type],ex=exOf(m),md=mood(m);return`<div class="row" data-a="mer" data-m="${m.id}" style="cursor:pointer"><img src="${portrait(m.type)}"><div class="info"><div class="t">${d.name} ${asleep(m)?'💤':ex?'🧭':md.e}</div><div class="s">${chips(d)}<br>${ex?'Exploring · back in '+tm(ex.end):asleep(m)?'Sleeping — tap to wake':md.n+' · '+happy(m)+'/4 wishes'} · ${homeName(m)}</div></div>${extra}</div>`}
+function openRealmMers(ri){openModal(()=>REALMS[ri].n+' — Mermaids',()=>{const rs=residents(ri);let h=`<div class="note">💖 Each mermaid has 4 wishes: a 100% decorated realm, her favorite trinket, living with a mermaid she loves, and NOT living with one she dislikes. Make all 5 ecstatic for ⭐⭐⭐!</div>`;
+  h+=rs.map(m=>merRow(m)).join('');for(let i=rs.length;i<5;i++)h+=`<div class="row"><div class="emo">🫧</div><div class="info"><div class="t">Empty spot</div><div class="s">Move a mermaid here from the Lounge or another realm</div></div></div>`;
+  const ls=lounge();if(ls.length&&rs.length<5){h+=`<h3>Move in from the Lounge</h3>`+ls.map(m=>merRow(m,`<button class="btn sm" data-a="doMove" data-m="${m.id}" data-h="r${ri}">Move here</button>`)).join('')}
+  return h})}
+function openMerCard(mid){const m=S.m.find(x=>x.id===mid);if(!m)return;openModal(()=>MER[m.type].name,()=>{const d=MER[m.type],n=needs(m),ex=exOf(m),ri=realmIdx(m),md=mood(m);const T=TK[m.tkid];const have=S.bag.tk[m.tkid]||0;
+  const ok=b=>`<span class="ok">${b?'✅':'⬜'}</span>`;
+  let h=`<div class="row"><img src="${portrait(m.type)}" style="width:76px;height:76px"><div class="info"><div class="t" style="font-size:17px">${d.name} ${asleep(m)?'💤':md.e}</div><div class="s">${chips(d)}<br><span style="color:#f0a81c">${starsTxt(d)}</span> · ${md.n}<br>🪙 ${fmt(d.income*md.m)}/min · ${homeName(m)}</div></div></div>`;
+  if(ex)h+=`<div class="note">🧭 Exploring — back in ${tm(ex.end)}</div>`;else if(asleep(m))h+=`<button class="btn wide y" data-a="wake" data-m="${m.id}">⏰ Wake her up</button>`;
+  h+=`<h3>Her wishes (${happy(m)}/4)</h3>
+  <div class="need">${ok(n[0])}<div class="grow">🎨 Live in a 100% decorated realm<div class="s">${ri!==null?REALMS[ri].n+' is '+decorPct(ri)+'% decorated':'She\'s in the Lounge — move her to a realm'}</div></div></div>
+  <div class="need">${ok(n[1])}<div class="grow">${T.e} Favorite trinket: ${T.n}<div class="s">${m.tk?'She has it! 💝':'You have '+have+' · find on explorations or in the Store'}</div></div>${!m.tk&&have?`<button class="btn sm y" data-a="give" data-m="${m.id}">Give</button>`:''}</div>
+  <div class="need">${ok(n[2])}<img src="${portrait(m.like,!S.seen[m.like])}" data-a="viewType" data-t="${m.like}"><div class="grow">💕 Loves living with ${S.seen[m.like]?MER[m.like].name:'a mystery mermaid'}<div class="s">${chips(MER[m.like])}</div></div></div>
+  <div class="need">${ok(n[3])}<img src="${portrait(m.dislike,!S.seen[m.dislike])}" data-a="viewType" data-t="${m.dislike}"><div class="grow">😤 Doesn't want to live with ${S.seen[m.dislike]?MER[m.dislike].name:'a mystery mermaid'}<div class="s">${chips(MER[m.dislike])}</div></div></div>
+  <div class="btns" style="margin-top:10px">${ex?'':`<button class="btn b" data-a="explore" data-m="${m.id}">🧭 Explore</button><button class="btn" data-a="moveTo" data-m="${m.id}">🏠 Move</button>`}<button class="btn p" data-a="reroll" data-m="${m.id}">${UI.confirm==='rr'+m.id?'Sure? 💎 '+rerollCost(m):'🔮 New wishes 💎 '+rerollCost(m)}</button>${ex?'':`<button class="btn r sm" data-a="release" data-m="${m.id}">${UI.confirm==='rel'+m.id?'Tap again to say goodbye':'Release'}</button>`}</div>`;
+  return h},{push:!!panel})}
+function openMoveM(mid){const m=S.m.find(x=>x.id===mid);openModal('Move '+MER[m.type].name,()=>{let h='';
+  const opts=[...ownedRealms().map(ri=>'r'+ri),'lounge'].filter(k=>k!==m.home);
+  for(const k of opts){const name=k==='lounge'?'🛋️ Lounge':REALMS[+k.slice(1)].n;const cnt=k==='lounge'?`${lounge().length}/${loungeCap()}`:`${residents(+k.slice(1)).length}/5`;const sp=homeSpace(k);
+    let hint='';if(k!=='lounge'){const rs=residents(+k.slice(1));if(rs.some(x=>x.type===m.like))hint='💕 Her favorite lives here!';if(rs.some(x=>x.type===m.dislike))hint='😤 Someone she dislikes lives here';}
+    h+=`<div class="row"><div class="emo sm">${k==='lounge'?'🛋️':'🏝️'}</div><div class="info"><div class="t">${name}</div><div class="s">${cnt} mermaids ${hint?'· '+hint:''}</div></div><button class="btn sm" data-a="doMove" data-m="${m.id}" data-h="${k}" ${sp<1?'disabled':''}>${sp<1?'Full':'Move'}</button></div>`}
+  return h},{push:true})}
+function openExplore(mid){const m=S.m.find(x=>x.id===mid);openModal('Explore with '+MER[m.type].name,()=>{let h=`<div class="note">🧭 Explorations find decorations, trinkets, coins and sometimes pearls or a new friend. Rarer mermaids find rarer treasure! She won't earn coins while she's away.</div>`;
+  for(const e of EXPLORE){const c=exCost(m,e);h+=`<div class="row"><div class="emo">${e.e}</div><div class="info"><div class="t">${e.n}</div><div class="s">⏱ ${fmtDur(e.t)} · ${e.rolls} treasure roll${e.rolls>1?'s':''} · 💎 ${Math.round(e.pearl*100)}% chance</div></div><button class="btn b" data-a="doExplore" data-m="${m.id}" data-e="${e.id}" ${S.coins<c?'disabled':''}>🪙 ${fmt(c)}</button></div>`}
+  return h},{push:true})}
+function openDecorate(ri){openModal(()=>`Decorate ${REALMS[ri].n}`,()=>{const rm=S.realms[ri];const f=TIERF[REALMS[ri].t];
+  let h=`<div class="note">🎨 ${decorPct(ri)}% decorated. Mermaids want 100%! In this tier: Common = ${Math.round(DVAL[0]*f)}%, Uncommon = ${Math.round(DVAL[1]*f)}%, Rare = ${Math.round(DVAL[2]*f)}%. Find decor on explorations or in the Store.</div><div class="prog"><i style="width:${decorPct(ri)}%"></i></div><h3>Tap a spot</h3><div class="dgrid">`;
+  rm.decor.forEach((id,k)=>{h+=`<button class="dslot ${UI.dslot===k?'on':''}" data-a="dslot" data-k="${k}"><div class="e">${id?DEC[id].e:'➕'}</div>${id?DEC[id].n+`<br><span style="color:${RARC[DEC[id].r]}">+${Math.round(DVAL[DEC[id].r]*f)}%</span>`:'Empty'}</button>`});h+='</div>';
+  if(UI.dslot!==null&&UI.dslot!==undefined){const cur=rm.decor[UI.dslot];h+=`<h3>Spot ${UI.dslot+1}: choose decor</h3>`;if(cur)h+=`<button class="btn r sm" data-a="unplace" data-r="${ri}">Remove ${DEC[cur].e} ${DEC[cur].n}</button>`;
+    const items=DECOR.filter(d=>S.bag.decor[d.id]>0).sort((a,b)=>b.r-a.r);if(!items.length)h+=`<div class="note">Your treasure bag has no decorations. Send mermaids exploring or visit the Store!</div><button class="btn wide" data-a="goStore" data-v="decor">Go to Store</button>`;
+    else h+=`<div class="pick">`+items.map(d=>`<button data-a="place" data-r="${ri}" data-id="${d.id}"><div style="font-size:34px">${d.e}</div>${d.n}<span style="color:${RARC[d.r]}">+${Math.round(DVAL[d.r]*f)}% · x${S.bag.decor[d.id]}</span></button>`).join('')+`</div>`}
+  return h},{push:!!panel})}
+function openSummit(g){if(g&&!gildedOpen()){openModal('Gilded Summit ✨',()=>`<div class="note">✨ The legendary Gilded Summit opens when you have <b>9 three-star realms</b> and have discovered <b>45 different mermaids</b>.<br><br>Three-star realms: <b>${threeStars()}/9</b><br>Mermaids discovered: <b>${disc()}/45</b></div>`);return}
+  UI.pa=UI.pb=null;openModal(g?'Gilded Summit ✨':'Singing Summit 🎶',()=>{const s=g?S.gsong:S.song;
+  if(s){const A=S.m.find(m=>m.id===s.a),B=S.m.find(m=>m.id===s.b);let h=`<div class="slots"><div class="slot">${A?`<img src="${portrait(A.type)}">`:''}</div><div style="font-size:30px">🎶</div><div class="slot">${B?`<img src="${portrait(B.type)}">`:''}</div></div>`;
+    if(now()<s.end)return h+`<div class="center"><b>They're singing a beautiful duet…</b><br>Song ends in ${tm(s.end)}</div><br><button class="btn p wide" data-a="speed" data-k="${g?'gsong':'song'}">⚡ Finish now 💎 ${spCost((s.end-now())/1000)}</button>`;
+    return h+`<button class="btn y wide" data-a="finSong" data-g="${g?1:0}">See who answered! ✨</button>`}
+  const A=S.m.find(m=>m.id===UI.pa),B=S.m.find(m=>m.id===UI.pb);
+  let h=`<div class="slots"><div class="slot">${A?`<img src="${portrait(A.type)}">`:'Pick a<br>singer'}</div><div style="font-size:30px">🎶</div><div class="slot">${B?`<img src="${portrait(B.type)}">`:'Pick a<br>singer'}</div></div>`;
+  if(A&&B){const U=[...new Set([...MER[A.type].tr,...MER[B.type].tr].filter(t=>TR[t]))];const cnt=STD.filter(k=>MER[k].tr.every(x=>U.includes(x))).length;const cost=g?50000:songCost(A,B);
+    h+=`<div class="center s" style="margin-bottom:6px">Colors in this song: ${U.map(chipT).join('')}<br>${g?'Will call a Gilded mermaid of one of these colors':'Could call '+cnt+' different mermaids'} · Singers' happiness: ${mood(A).e} ${mood(B).e}${(happy(A)+happy(B))<6&&!g?'<br><b style="color:#e04862">Unhappy singers may not be answered — make them ecstatic for the best calls!</b>':''}</div>`;
+    h+=`<button class="btn wide ${g?'y':''}" data-a="${g?'gsing':'sing'}" ${S.coins<cost?'disabled':''}>Sing! 🪙 ${fmt(cost)}</button>`}
+  else h+=`<button class="btn wide" disabled>Pick two singers</button>`;
+  h+=`<h3>Choose two singers</h3><div class="pick">`;
+  const list=S.m.slice().sort((a,b)=>happy(b)-happy(a));for(const m of list){const okS=canSing(m);h+=`<button class="${m.id===UI.pa||m.id===UI.pb?'on':''}" data-a="pickP" data-m="${m.id}" ${okS?'':'disabled'}><span class="mood">${asleep(m)?'💤':exOf(m)?'🧭':mood(m).e}</span><img src="${portrait(m.type)}">${MER[m.type].name}<span>${MER[m.type].tr.filter(t=>TR[t]).map(t=>`<i style="display:inline-block;width:9px;height:9px;border-radius:5px;background:${TR[t].c}"></i>`).join(' ')}</span></button>`}
+  h+=`</div><div class="note">💡 The new mermaid's colors come from the singers. Happier singers call rarer mermaids. Some rares only answer at certain times of day — check the hints in the Mermaid Book!</div>`;return h})}
+function openArrivals(){openModal('Arrival Pool 🌀',()=>{let h=`<div class="note">🌀 Called and summoned mermaids swim here. When one arrives, choose a realm or the Lounge for her.</div>`;
+  for(let i=0;i<arrSlots();i++){const a=S.arr[i];if(!a){h+=`<div class="row"><div class="emo">🫧</div><div class="info"><div class="t">Empty</div><div class="s">Sing at the Summit or summon in the Store</div></div></div>`;continue}
+    const d=MER[a.type],left=a.end-now(),known=S.seen[a.type];h+=`<div class="row"><img src="${left>0?shellImg(a.type):portrait(a.type,!known&&left>0)}"><div class="info"><div class="t">${known||left<=0?d.name:'✨ A mystery mermaid!'}</div><div class="s">${chips(d)}<br>${left>0?'Arrives in '+tm(a.end):'She\'s here!'}</div></div>${left>0?`<button class="btn p" data-a="speed" data-k="arr" data-i="${i}">⚡ 💎 ${spCost(left/1000)}</button>`:`<button class="btn y" data-a="welcome" data-i="${i}">Welcome! 💖</button>`}</div>`}
+  const n=ARR_UP[S.arrLv+1];if(n)h+=`<button class="btn b wide" data-a="upArr" ${S.coins<n[1]?'disabled':''}>Bigger pool (${n[0]} spots) 🪙 ${fmt(n[1])}</button>`;return h})}
+function openWelcome(i){const a=S.arr[i];const d=MER[a.type];openModal('Where will she live?',()=>{let h=`<div class="row"><img src="${portrait(a.type)}"><div class="info"><div class="t">${d.name}</div><div class="s">${chips(d)}</div></div></div>`;
+  const opts=[...ownedRealms().map(ri=>'r'+ri),'lounge'];for(const k of opts){const name=k==='lounge'?'🛋️ Lounge':REALMS[+k.slice(1)].n;const cnt=k==='lounge'?`${lounge().length}/${loungeCap()}`:`${residents(+k.slice(1)).length}/5 · ${'⭐'.repeat(stars(+k.slice(1)))}`;const sp=homeSpace(k);
+    h+=`<div class="row"><div class="emo sm">${k==='lounge'?'🛋️':'🏝️'}</div><div class="info"><div class="t">${name}</div><div class="s">${cnt}</div></div><button class="btn sm" data-a="welcomeTo" data-i="${i}" data-h="${k}" ${sp<1?'disabled':''}>${sp<1?'Full':'Live here'}</button></div>`}
+  if(opts.every(k=>homeSpace(k)<1))h+=`<div class="note">Everywhere is full! Buy a new realm, upgrade the Lounge, or release a mermaid.</div>`;return h},{push:true})}
+function openDiscovery(type){const d=MER[type];closeModal();openModal('New mermaid! ✨',()=>`<div class="center"><img src="${portrait(type)}" style="width:150px;height:150px;border-radius:26px;box-shadow:0 6px 20px rgba(255,120,200,.45)"><div class="big" style="margin-top:8px">${d.name}</div><div>${chips(d)}</div><div style="color:#f0a81c;font-size:18px">${starsTxt(d)}</div><p style="font-weight:700;color:#5d7f9e">You've discovered ${disc()} of ${TOTAL_MER} mermaids!</p><button class="btn wide y" data-a="close">Yay! 💖</button></div>`);SFX.magic()}
+function openLoungeP(){openModal('Lounge 🛋️',()=>{const ls=lounge();let h=`<div class="note">🛋️ Mermaids relax here when they aren't living in a realm. Lounge mermaids don't earn coins — move them into a realm!</div><div class="center t">${ls.length}/${loungeCap()} mermaids</div>`;
+  h+=ls.map(m=>merRow(m)).join('')||'<div class="note">The Lounge is empty.</div>';const n=LOUNGE_UP[S.loungeLv+1];if(n)h+=`<button class="btn b wide" data-a="upLounge" ${S.coins<n[1]?'disabled':''}>Bigger Lounge (${n[0]} spots) 🪙 ${fmt(n[1])}</button>`;return h})}
+function openStore(){openModal('Store 🛍️',()=>{const tabs=[['mer','🧜‍♀️ Summon'],['realms','🏝️ Realms'],['decor','🎨 Decor'],['tk','💝 Trinkets'],['up','🛋️ Upgrades']];
+  let h=`<div class="tabs">${tabs.map(([k,n])=>`<button class="${UI.storeTab===k?'on':''}" data-a="tab" data-k="storeTab" data-v="${k}">${n}</button>`).join('')}</div>`;
+  if(UI.storeTab==='mer'){h+=`<div class="note">🌀 Summoning sends a mermaid to the Arrival Pool (${S.arr.length}/${arrSlots()} used). Calling at the Singing Summit is cheaper but surprising!</div>`;
+    const lim=LIMITED.map(L=>MER[L[0]]).filter(inSeason);if(lim.length){h+=`<h3>✨ Limited edition — this season only!</h3><div class="grid">`+lim.map(d=>`<div class="card"><img src="${portrait(d.id,false)}"><div class="t">${d.name}</div><div>${chips(d)}</div><div class="s">${d.season} special</div><button class="btn p" data-a="summon" data-t="${d.id}" data-p="25" ${S.pearls<25?'disabled':''}>💎 25</button></div>`).join('')+`</div>`}
+    h+=`<h3>One-color mermaids</h3><div class="grid">`;for(const t of TRK){const d=MER[t],lock=S.lvl<d.lvl,c=Math.round(sellValue(d)*4/50)*50;h+=`<div class="card ${lock?'lock':''}"><img src="${portrait(t)}"><div class="t">${d.name}</div><div>${chips(d)}</div><div class="s">🪙 ${fmt(d.income)}/min</div>${lock?`<button class="btn" disabled>🔒 Level ${d.lvl}</button>`:`<button class="btn" data-a="summon" data-t="${t}" data-c="${c}" ${S.coins<c?'disabled':''}>🪙 ${fmt(c)}</button>`}</div>`}
+    const more=STD.filter(k=>MER[k].tr.length>1&&S.seen[k]);if(more.length){h+=`</div><h3>Mermaids you've discovered</h3><div class="grid">`+more.map(k=>{const d=MER[k],p=Math.max(5,Math.round(d.r*2.5));return`<div class="card"><img src="${portrait(k)}"><div class="t">${d.name}</div><div>${chips(d)}</div><button class="btn p" data-a="summon" data-t="${k}" data-p="${p}" ${S.pearls<p?'disabled':''}>💎 ${p}</button></div>`}).join('')}return h+'</div>'}
+  if(UI.storeTab==='realms'){return h+REALMS.map((R,i)=>{const own=S.realms[i],lock=S.lvl<R.lvl;return`<div class="row"><div class="emo" style="background:linear-gradient(${R.th[1]},${R.th[0]})">🏝️</div><div class="info"><div class="t">${R.n} ${own?'⭐'.repeat(stars(i)):''}</div><div class="s">Tier ${R.t} · ${own?residents(i).length+'/5 mermaids · '+decorPct(i)+'% decorated':lock?'Level '+R.lvl:R.p?R.p+' 💎':fmt(R.c)+' 🪙'}</div></div>${own?`<button class="btn b sm" data-a="goRealm" data-i="${i}">Visit</button>`:lock?'<button class="btn sm" disabled>🔒</button>':`<button class="btn sm ${R.p?'p':''}" data-a="buyRealm" data-i="${i}" ${(R.p?S.pearls<R.p:S.coins<R.c)?'disabled':''}>Buy</button>`}</div>`}).join('')}
+  if(UI.storeTab==='decor'){h+=`<div class="note">🎨 Common decor costs coins. Fancier pieces cost pearls — or find them on explorations!</div><div class="grid">`;for(const d of DECOR){const [c,p]=DEC_PRICE[d.r];h+=`<div class="card"><div class="emo">${d.e}</div><div class="t">${d.n}</div><div class="s" style="color:${RARC[d.r]}">${RAR[d.r]} · own ${S.bag.decor[d.id]||0}</div><button class="btn ${p?'p':''}" data-a="buyDecor" data-id="${d.id}" ${(p?S.pearls<p:S.coins<c)?'disabled':''}>${p?'💎 '+p:'🪙 '+fmt(c)}</button></div>`}return h+'</div>'}
+  if(UI.storeTab==='tk'){const wanted=new Set(S.m.filter(m=>!m.tk).map(m=>m.tkid));h+=`<div class="note">💝 Trinkets make mermaids happy. ⭐ = one of your mermaids is wishing for it!</div><div class="grid">`;for(const t of TRINKETS.slice().sort((a,b)=>wanted.has(b.id)-wanted.has(a.id))){const p=TK_PRICE[t.r];h+=`<div class="card"><div class="emo">${t.e}</div><div class="t">${wanted.has(t.id)?'⭐ ':''}${t.n}</div><div class="s" style="color:${RARC[t.r]}">${RAR[t.r]} · own ${S.bag.tk[t.id]||0}</div><button class="btn p" data-a="buyTk" data-id="${t.id}" ${S.pearls<p?'disabled':''}>💎 ${p}</button></div>`}return h+'</div>'}
+  const nl=LOUNGE_UP[S.loungeLv+1],na=ARR_UP[S.arrLv+1];
+  return h+`<div class="row"><div class="emo">🛋️</div><div class="info"><div class="t">Lounge</div><div class="s">Holds ${loungeCap()} mermaids${nl?' → '+nl[0]:''}</div></div>${nl?`<button class="btn b" data-a="upLounge" ${S.coins<nl[1]?'disabled':''}>🪙 ${fmt(nl[1])}</button>`:'<button class="btn" disabled>Max</button>'}</div>
+  <div class="row"><div class="emo">🌀</div><div class="info"><div class="t">Arrival Pool</div><div class="s">Holds ${arrSlots()} arrivals${na?' → '+na[0]:''}</div></div>${na?`<button class="btn b" data-a="upArr" ${S.coins<na[1]?'disabled':''}>🪙 ${fmt(na[1])}</button>`:'<button class="btn" disabled>Max</button>'}</div>`})}
+function openMermaids(){openModal('Mermaids',()=>{let h=`<div class="tabs"><button class="${UI.merTab==='mine'?'on':''}" data-a="tab" data-k="merTab" data-v="mine">💖 Mine (${S.m.length})</button><button class="${UI.merTab==='book'?'on':''}" data-a="tab" data-k="merTab" data-v="book">📖 Book (${disc()}/${TOTAL_MER})</button></div>`;
+  if(UI.merTab==='mine'){const ready=S.ex.filter(e=>now()>=e.end).length;if(ready)h+=`<button class="btn wide y" data-a="exClaim">🧭 ${ready} explorer${ready>1?'s are':' is'} back — open treasure!</button>`;return h+S.m.slice().sort((a,b)=>(a.home>b.home?1:-1)).map(m=>merRow(m)).join('')}
+  const groups=[['One color',k=>MER[k].kind==='std'&&MER[k].tr.length===1],['Two colors',k=>MER[k].kind==='std'&&MER[k].tr.length===2],['Three colors',k=>MER[k].kind==='std'&&MER[k].tr.length===3],['✨ Rare',k=>MER[k].kind==='rare'],['🎀 Limited edition',k=>MER[k].kind==='limited'],['👑 Gilded',k=>MER[k].kind==='gilded']];
+  for(const [n,f] of groups){const ks=MER_LIST.filter(f);h+=`<h3>${n} (${ks.filter(k=>S.seen[k]).length}/${ks.length})</h3><div class="pick">`+ks.map(k=>`<button data-a="viewType" data-t="${k}"><img src="${portrait(k,!S.seen[k])}">${S.seen[k]?MER[k].name:'???'}</button>`).join('')+'</div>'}return h})}
+function openTypeInfo(type){const d=MER[type],s=S.seen[type];openModal(s?d.name:'Undiscovered mermaid',()=>{const how=d.kind==='std'?(d.tr.length===1?`Summon her in the Store, or call her with any singer who has ${TR[d.tr[0]].n}.`:`Call her at the Singing Summit with singers whose colors include ${d.tr.map(t=>TR[t].n).join(' + ')}.`):d.hint;
+  return`<div class="center"><img src="${portrait(type,!s)}" style="width:140px;height:140px;border-radius:24px"><div class="big" style="margin-top:6px">${s?d.name:'???'}</div><div>${chips(d)}</div><div style="color:#f0a81c;font-size:18px">${starsTxt(d)}</div></div>
+  <div class="row"><div class="info"><div class="t">How to find her</div><div class="s">${how}${d.kind==='limited'?(inSeason(d)?'<br><b style="color:#2fa862">✨ Available now!</b>':'<br>Not in season right now.'):''}</div></div></div>
+  <div class="row"><div class="info"><div class="s">🪙 Earns ${fmt(d.income)}/min (up to ${fmt(d.income*1.8*2)} when ecstatic in a 3-star realm)<br>🎶 Song & arrival time: ${fmtDur(d.song)} each<br>💖 You own ${S.m.filter(m=>m.type===type).length}</div></div></div>`},{push:!!panel})}
+function openBag(){openModal('Treasures 🎒',()=>{let h=`<div class="tabs"><button class="${UI.bagTab==='decor'?'on':''}" data-a="tab" data-k="bagTab" data-v="decor">🎨 Decor</button><button class="${UI.bagTab==='tk'?'on':''}" data-a="tab" data-k="bagTab" data-v="tk">💝 Trinkets</button></div>`;
+  const ready=S.ex.filter(e=>now()>=e.end).length;if(ready)h+=`<button class="btn wide y" data-a="exClaim">🧭 ${ready} explorer${ready>1?'s are':' is'} back — open treasure!</button>`;
+  if(S.ex.length){h+=`<h3>Out exploring</h3>`+S.ex.map((e,i)=>{const m=S.m.find(x=>x.id===e.m);const E=EXPLORE.find(x=>x.id===e.e);return m?`<div class="row"><img src="${portrait(m.type)}"><div class="info"><div class="t">${MER[m.type].name} · ${E.n}</div><div class="s">${now()>=e.end?'Back with treasure!':'Back in '+tm(e.end)}</div></div>${now()<e.end?`<button class="btn p sm" data-a="speed" data-k="ex" data-i="${i}">⚡ 💎 ${spCost((e.end-now())/1000)}</button>`:''}</div>`:''}).join('')}
+  if(UI.bagTab==='decor'){const it=DECOR.filter(d=>S.bag.decor[d.id]>0);h+=it.length?`<div class="pick">`+it.map(d=>`<button><div style="font-size:34px">${d.e}</div>${d.n}<span style="color:${RARC[d.r]}">${RAR[d.r]} · x${S.bag.decor[d.id]}</span></button>`).join('')+'</div><div class="note">Open a realm and tap 🎨 Decorate to place them.</div>':'<div class="note">No decorations yet — explore or visit the Store!</div>'}
+  else{const it=TRINKETS.filter(d=>S.bag.tk[d.id]>0);const wants=id=>S.m.filter(m=>!m.tk&&m.tkid===id);h+=it.length?it.map(d=>{const w=wants(d.id);return`<div class="row"><div class="emo">${d.e}</div><div class="info"><div class="t">${d.n} x${S.bag.tk[d.id]}</div><div class="s" style="color:${RARC[d.r]}">${RAR[d.r]}</div><div class="s">${w.length?'💕 Wanted by: '+w.map(m=>MER[m.type].name).join(', '):'No one is wishing for this right now'}</div></div>${w.length?`<button class="btn y sm" data-a="give" data-m="${w[0].id}">Give to ${MER[w[0].type].name}</button>`:''}</div>`}).join(''):'<div class="note">No trinkets yet — explore or visit the Store!</div>'}
+  return h})}
+function openGoals(){openModal('Goals 📜',()=>{const a=activeQ();const done=Object.keys(S.claimed).length;let h=`<div class="note">🏆 ${done} of ${Q.length} goals complete!</div>`;if(!a.length)h+=`<div class="center big">You finished every goal! 👑</div>`;
+  for(const i of a){const ok=Q[i][1]();h+=`<div class="row"><div class="emo">${ok?'🏆':'📜'}</div><div class="info"><div class="t">${Q[i][0]}</div><div class="s">Reward: ${rwText(Q[i][2])}</div></div><button class="btn ${ok?'y':''}" data-a="claim" data-i="${i}" ${ok?'':'disabled'}>${ok?'Claim!':'In progress'}</button></div>`}
+  h+=`<h3>Your kingdom</h3><div class="row"><div class="info"><div class="s">🧜‍♀️ Discovered: ${disc()}/${TOTAL_MER} · 🏝️ Realms: ${ownedCount()}/15 · ⭐⭐⭐ realms: ${threeStars()}<br>🎶 Songs sung: ${st('songs')} · 🧭 Explorations: ${st('exploresDone')} · 💝 Trinkets given: ${st('gifts')}<br>🪙 Coins collected: ${fmt(st('coinsEarned'))}</div></div></div>`;return h})}
+function openMenu(){openModal('Menu',()=>{const dr=dailyReady();return`<button class="btn wide ${dr?'y':''}" data-a="daily" ${dr?'':'disabled'}>${dr?'🎁 Claim daily gift!':'🎁 Next gift in '+fmtT(20*3600*1000-(now()-S.daily))}</button>
+  <button class="btn wide p" data-a="collectAll">🪙 Collect all & wake everyone</button>
+  <div class="row"><div class="info"><div class="t">🔊 Sound effects</div></div><button class="btn ${S.sound?'':'r'} sm" data-a="toggle" data-k="sound">${S.sound?'On':'Off'}</button></div>
+  <div class="row"><div class="info"><div class="t">🎵 Music</div></div><button class="btn ${S.music?'':'r'} sm" data-a="toggle" data-k="music">${S.music?'On':'Off'}</button></div>
+  <div class="row"><div class="info"><div class="t">💾 Backup / move to a new phone</div><div class="s">Copy a save code to keep your reef safe</div></div><button class="btn b sm" data-a="backup">Open</button></div>
+  <div class="row"><div class="info"><div class="t">📖 How to play</div></div><button class="btn b sm" data-a="howto">Open</button></div>
+  <div class="row"><div class="info"><div class="t">✨ What's new</div><div class="s">Version ${VERSION}</div></div><button class="btn b sm" data-a="whatsnew">Open</button></div>
+  <div class="row"><div class="info"><div class="t">🌊 Start over</div><div class="s">Erases your whole kingdom</div></div><button class="btn r sm" data-a="reset">${UI.confirm==='reset'?'Tap again to erase':'Reset'}</button></div>
+  <div class="center s">Your kingdom saves automatically 💾</div>`})}
+function openBackup(){const code=btoa(unescape(encodeURIComponent(JSON.stringify(S))));openModal('Backup 💾',()=>`<div class="note">📋 Copy this code and keep it somewhere safe (like Notes). Paste it here on any device to bring your kingdom back.</div><textarea id="saveOut" readonly>${code}</textarea><button class="btn wide b" data-a="copySave">📋 Copy save code</button><h3>Load a save code</h3><textarea id="saveIn" placeholder="Paste your save code here"></textarea><button class="btn wide y" data-a="loadSave">Load kingdom</button>`,{push:true})}
+function howtoHTML(){return`<div class="wn"><ul>
+<li>🏝️ <b>Realms</b> — each realm holds 5 mermaids. Their coins fill the treasure chest; tap it to collect.</li>
+<li>🎶 <b>Calling</b> — at the Singing Summit, two mermaids sing a duet. The new mermaid's colors come from the singers! After the song, she swims to the Arrival Pool.</li>
+<li>💖 <b>Wishes</b> — every mermaid wants 4 things: a 100% decorated realm, her favorite trinket, to live with a mermaid she loves, and NOT with one she dislikes.</li>
+<li>😍 <b>Ecstatic</b> mermaids earn the most and call rarer mermaids. Sad singers may not be answered.</li>
+<li>⭐ <b>Realm stars</b> — 4 happy mermaids = ⭐, 4 ecstatic = ⭐⭐, all 5 ecstatic = ⭐⭐⭐. Three-star realms make pearls!</li>
+<li>🧭 <b>Explore</b> — send mermaids to find decorations, trinkets, coins and pearls.</li>
+<li>💤 <b>Sleepy mermaids</b> doze off after a while and stop earning. Tap them or use ⏰ Wake up.</li>
+<li>🛋️ <b>Lounge</b> — extra mermaids relax here (they don't earn coins).</li>
+<li>✨ <b>Rares & limited editions</b> — some only answer at night, in the morning or during a season. Check hints in the Mermaid Book.</li>
+<li>👑 <b>Gilded Summit</b> — the final challenge: 9 three-star realms and 45 mermaids.</li>
+<li>🖐️ Drag to look around, pinch or scroll to zoom.</li></ul></div>`}
+function wnHTML(){return`<div class="wn"><b>Version 2.0 — The Singing Update 🎶</b><ul>
+<li>🎶 Call new mermaids by having two sing a duet at the Singing Summit</li>
+<li>🌈 73 mermaids to find — mix 8 colors, plus rares, seasonal specials and golden Gilded mermaids</li>
+<li>💖 Every mermaid has 4 wishes — make them all come true to see her ecstatic</li>
+<li>⭐ Earn up to 3 stars per realm, and 3-star realms make pearls</li>
+<li>🏝️ 15 beautiful realms to collect and decorate</li>
+<li>🧭 Explorations bring back decor, trinkets and pearls</li>
+<li>💤 Sleepy mermaids need a gentle wake-up</li>
+<li>❄️ Limited edition mermaids for every season — Frostine is here for winter!</li>
+<li>💾 New backup code so your kingdom is always safe</li></ul></div>`}
+
+/* ===================== HUD & LOOP ===================== */
+function updHud(){if(!S)return;$('#hCoins').textContent=fmt(S.coins);$('#hPearls').textContent=fmt(S.pearls);$('#lvlNum').textContent=S.lvl;$('#xpFill').style.width=(S.lvl>=MAX_LVL?100:Math.min(100,S.xp/xpNeed(S.lvl)*100))+'%';
+  $('#giftBtn').classList.toggle('on',dailyReady()&&!RV);const any=ownedRealms().some(ri=>S.realms[ri].coins>=20||residents(ri).some(asleep));$('#collectBtn').classList.toggle('on',any&&!RV);
+  const qa=activeQ().filter(i=>Q[i][1]()).length;$('#qDot').textContent=qa;$('#qDot').classList.toggle('on',qa>0);$('#mDot').textContent='!';$('#mDot').classList.toggle('on',dailyReady());
+  const a=activeQ(),tip=$('#questTip');if(a.length&&!RV){tip.classList.add('on');tip.innerHTML=(Q[a[0]][1]()?'🏆 <b>Done!</b> ':'📜 ')+Q[a[0]][0]}else tip.classList.remove('on')}
+function accrue(dt){for(const ri of ownedRealms()){const rm=S.realms[ri],cap=CHEST[REALMS[ri].t];rm.coins=Math.min(cap,rm.coins+realmRate(ri)*dt);
+  if(stars(ri)===3&&rm.pearls<3){rm.pt+=dt;while(rm.pt>=PEARL_EVERY&&rm.pearls<3){rm.pt-=PEARL_EVERY;rm.pearls++}}}}
+let last=performance.now(),hudT=0,saveT=0,exT=0,exNotified=new Set();
+function loop(ts){const dt=Math.min(.1,(ts-last)/1000);last=ts;const t=ts/1000;
+  if(S){accrue(dt);if(RV)drawRV(t,dt);else drawWorld(t,dt);
+    hudT+=dt;if(hudT>.35){hudT=0;updHud();if(RV)updRV();
+      if(panel){let need=false;document.querySelectorAll('#mbody [data-end]').forEach(el=>{const left=+el.dataset.end-now();if(left<=0){if(!el.dataset.done){el.dataset.done=1;need=true}}else el.textContent=fmtT(left)});if(need)renderPanel()}}
+    exT+=dt;if(exT>2){exT=0;for(const e of S.ex)if(now()>=e.end&&!exNotified.has(e.end+'_'+e.m)){exNotified.add(e.end+'_'+e.m);const m=S.m.find(x=>x.id===e.m);if(m)toast(`🧭 ${MER[m.type].name} is back from exploring! Open 🎒 Treasures`,'good')}}
+    saveT+=dt;if(saveT>5){saveT=0;save()}}
+  requestAnimationFrame(loop)}
+function applyOffline(){const el=(now()-S.last)/1000;if(el<30)return;const before={};let earned=0;
+  // per-mermaid earnings respect sleep time
+  for(const ri of ownedRealms()){const rm=S.realms[ri],sm=stars(ri),cap=CHEST[REALMS[ri].t];let add=0;for(const m of residents(ri)){if(m.away)continue;const awakeSec=Math.max(0,(Math.min(now(),m.awake)-S.last)/1000);add+=MER[m.type].income*mood(m).m*STARM[sm]/60*awakeSec}
+    const b=rm.coins;rm.coins=Math.min(cap,rm.coins+add);earned+=rm.coins-b;if(sm===3){rm.pt+=Math.min(el,86400*3);while(rm.pt>=PEARL_EVERY&&rm.pearls<3){rm.pt-=PEARL_EVERY;rm.pearls++}}}
+  S.last=now();if(earned>=1)setTimeout(()=>toast(`🌊 Welcome back! Your mermaids filled their chests with ${fmt(earned)} 🪙`,'gold'),900)}
+function boot(){resize();buildBg();initFx();const had=load();if(!had)newGame();else applyOffline();
+  cam.z=clamp(W/1250,.3,1);cam.x=750;cam.y=0;clampCam();updHud();requestAnimationFrame(loop);
+  window.addEventListener('resize',resize);document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else if(S)applyOffline()});window.addEventListener('pagehide',save);
+  const sc=$('#splashCanvas').getContext('2d');const t0=performance.now();(function sp(){if($('#splash').style.display==='none')return;const t=(performance.now()-t0)/1000;sc.clearRect(0,0,340,340);sc.save();sc.scale(2,2);drawMermaid(sc,85,92,1.2,MER.prisma,t,{});sc.restore();requestAnimationFrame(sp)})();
+  $('#playBtn').onclick=()=>{audio();startMusic();SFX.magic();const s=$('#splash');s.style.opacity=0;setTimeout(()=>{s.style.display='none'},500);
+    if(!had||S.tut){S.tut=false;openModal('Welcome to Pearl Reef! 🧜‍♀️',()=>`<div class="slots"><div class="slot"><img src="${portrait('red')}"></div><div style="font-size:28px">💕</div><div class="slot"><img src="${portrait('blue')}"></div></div><p style="font-weight:700;text-align:center">Meet Ruby and Sapphira! They live in Coral Cove. Sing duets to call new mermaids, make every wish come true, and build a kingdom of 3-star realms.</p>${howtoHTML()}<button class="btn wide y" data-a="close">Let's go! 🌊</button>`)}
+    else if(S.wnSeen!==VERSION)openModal("What's new",wnHTML);S.wnSeen=VERSION}}
+boot();
+/* ===================== AUTO UPDATE (web version) ===================== */
+(function(){const web=/github\.io$/.test(location.hostname);if(!web)return;
+  if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+  let busy=false;async function check(){if(busy||!S)return;busy=true;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
+    if(j.version&&j.version!==VERSION){let tried='';try{tried=sessionStorage.getItem('pr_upd')}catch(e){}if(tried===j.version){busy=false;return}try{sessionStorage.setItem('pr_upd',j.version)}catch(e){}save();toast('✨ Updating to version '+j.version+'…','gold');setTimeout(()=>location.reload(),1200)}}catch(e){}busy=false}
+  setTimeout(check,3000);setInterval(check,3*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()})})();
+</script>
+</body>
+</html>
