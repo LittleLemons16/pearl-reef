@@ -184,7 +184,7 @@ textarea{width:100%;height:90px;border-radius:12px;border:2px solid #9ccbe8;padd
 <script>
 'use strict';
 /* ===================== BASICS ===================== */
-const VERSION='2.3';
+const VERSION='2.3.1';
 const SAVE_KEY='pearlreef_save_v2';
 const $=s=>document.querySelector(s);
 const now=()=>Date.now();
@@ -449,14 +449,14 @@ function drawMermaid(c,x,y,s,d,t,o={}){
   if(L.ears){c.fillStyle=lighten(L.fin,.1);for(const a of[-1,1]){c.beginPath();c.moveTo(a*9.5,-38);c.lineTo(a*16,-44);c.lineTo(a*14,-38);c.lineTo(a*16,-34);c.closePath();c.fill()}}
   c.fillStyle=skin;c.beginPath();c.moveTo(-10.3,-40);c.bezierCurveTo(-10.6,-31,-5,-27,0,-26.6);c.bezierCurveTo(5,-27,10.6,-31,10.3,-40);c.bezierCurveTo(10,-50,-10,-50,-10.3,-40);c.fill();
   // eyes
-  for(const a of[-1,1]){const ex=a*4.3,ey=-36.8;
-    if(o.sleep){c.strokeStyle='#2a2140';c.lineWidth=1.1;c.beginPath();c.arc(ex,ey,2.6,.15*Math.PI,.85*Math.PI);c.stroke();continue}
-    c.fillStyle='#fff';ell(c,ex,ey,2.9,3.3);c.fill();
-    const ig=c.createRadialGradient(ex,ey+.8,.3,ex,ey+.4,2.5);ig.addColorStop(0,lighten(L.eye,.45));ig.addColorStop(1,L.eye);c.fillStyle=ig;ell(c,ex+.15*a,ey+.4,2.15,2.75);c.fill();
-    c.fillStyle='#1a1430';ell(c,ex+.15*a,ey+.6,1.15,1.45);c.fill();c.fillStyle='#fff';ell(c,ex-.7,ey-.6,.85,.85);c.fill();ell(c,ex+.8,ey+1.4,.4,.4);c.fill();
-    c.strokeStyle='#241a2e';c.lineWidth=1.15;c.beginPath();c.ellipse(ex,ey,3.1,3.5,0,Math.PI*1.08,Math.PI*1.92);c.stroke();
-    c.beginPath();c.moveTo(ex+a*3,ey-1.6);c.lineTo(ex+a*4.3,ey-2.9);c.stroke();c.beginPath();c.moveTo(ex+a*2.4,ey-2.6);c.lineTo(ex+a*3.3,ey-3.9);c.stroke();
-    c.strokeStyle=hairD;c.lineWidth=.8;c.beginPath();if(o.sad){c.moveTo(ex-a*2.6,ey-5.2);c.quadraticCurveTo(ex,ey-6.6,ex+a*2.4,ey-6.4)}else{c.moveTo(ex-a*2.4,ey-5.6);c.quadraticCurveTo(ex,ey-7,ex+a*2.8,ey-5.6)}c.stroke()}
+  for(const a of[-1,1]){const ex=a*4,ey=-36.5;
+    if(o.sleep){c.strokeStyle='#2a2140';c.lineWidth=1.1;c.beginPath();c.arc(ex,ey,2,.15*Math.PI,.85*Math.PI);c.stroke();continue}
+    c.fillStyle='#fff';ell(c,ex,ey,2.3,2.4);c.fill();
+    const ig=c.createRadialGradient(ex,ey+.5,.2,ex,ey+.3,1.9);ig.addColorStop(0,lighten(L.eye,.45));ig.addColorStop(1,L.eye);c.fillStyle=ig;ell(c,ex+.1*a,ey+.2,1.65,1.95);c.fill();
+    c.fillStyle='#1a1430';ell(c,ex+.1*a,ey+.35,.85,1);c.fill();c.fillStyle='#fff';ell(c,ex-.5,ey-.45,.6,.6);c.fill();ell(c,ex+.6,ey+1,.3,.3);c.fill();
+    c.strokeStyle='#241a2e';c.lineWidth=1;c.beginPath();c.ellipse(ex,ey,2.5,2.6,0,Math.PI*1.08,Math.PI*1.92);c.stroke();
+    c.beginPath();c.moveTo(ex+a*2.4,ey-1.2);c.lineTo(ex+a*3.4,ey-2.2);c.stroke();
+    c.strokeStyle=hairD;c.lineWidth=.8;c.beginPath();if(o.sad){c.moveTo(ex-a*2.1,ey-4);c.quadraticCurveTo(ex,ey-5.2,ex+a*2,ey-5)}else{c.moveTo(ex-a*2,ey-4.3);c.quadraticCurveTo(ex,ey-5.5,ex+a*2.3,ey-4.3)}c.stroke()}
   c.fillStyle='rgba(255,110,140,.32)';ell(c,-6.8,-32.4,2.2,1.4);c.fill();ell(c,6.8,-32.4,2.2,1.4);c.fill();
   c.strokeStyle=darken(skin,.2);c.lineWidth=.7;c.beginPath();c.moveTo(-.4,-34);c.quadraticCurveTo(.6,-32.6,-.2,-32.2);c.stroke();
   c.fillStyle=L.lips;if(o.sad){c.beginPath();c.ellipse(0,-29.4,1.6,.8,0,Math.PI,0);c.fill()}else{c.beginPath();c.moveTo(-2.2,-30.2);c.quadraticCurveTo(-1,-31,0,-30.5);c.quadraticCurveTo(1,-31,2.2,-30.2);c.quadraticCurveTo(0,-28.4,-2.2,-30.2);c.fill();c.fillStyle='rgba(255,255,255,.5)';ell(c,.6,-29.6,.6,.3);c.fill()}
@@ -929,7 +929,7 @@ function howtoHTML(){return`<div class="wn"><ul>
 <li>✨ <b>Rares & limited editions</b> — some only answer at night, in the morning or during a season. Check hints in the Mermaid Book.</li>
 <li>👑 <b>Gilded Summit</b> — the final challenge: 9 three-star realms and 45 mermaids.</li>
 <li>🖐️ Drag to look around, pinch or scroll to zoom.</li></ul></div>`}
-function wnHTML(){return`<div class="wn"><b>Version 2.3 — Mermaid Makeover 💄</b><ul><li>✨ Every mermaid has a brand-new look with sparkly eyes and flowing hair</li><li>👑 Each one has her own hairstyle, crown, flowers or pearls</li><li>🧜‍♀️ Longer, shimmering tails with big flowing fins</li><li>💖 Close-up portraits so you can see every face</li></ul></div><div class="wn"><b>Version 2.2 — Always Up to Date ✨</b><ul><li>✨ New updates arrive by themselves — just open the game</li><li>💾 Everything you do is saved the moment you do it</li><li>🛟 An extra safety copy keeps your kingdom safe if anything goes wrong</li></ul></div><div class="wn"><b>Version 2.1 — Safe & Sound ☁️</b><ul><li>☁️ Your kingdom now saves to the cloud, so it's always there when you come back</li><li>📱 Play on any device and pick up right where you left off</li><li>💾 Menu shows whether your progress is saved</li></ul></div><div class="wn"><b>Version 2.0 — The Singing Update 🎶</b><ul>
+function wnHTML(){return`<div class="wn"><b>Version 2.3 — Mermaid Makeover 💄</b><ul><li>✨ Every mermaid has a brand-new look with pretty eyes and flowing hair</li><li>👑 Each one has her own hairstyle, crown, flowers or pearls</li><li>🧜‍♀️ Longer, shimmering tails with big flowing fins</li><li>💖 Close-up portraits so you can see every face</li></ul></div><div class="wn"><b>Version 2.2 — Always Up to Date ✨</b><ul><li>✨ New updates arrive by themselves — just open the game</li><li>💾 Everything you do is saved the moment you do it</li><li>🛟 An extra safety copy keeps your kingdom safe if anything goes wrong</li></ul></div><div class="wn"><b>Version 2.1 — Safe & Sound ☁️</b><ul><li>☁️ Your kingdom now saves to the cloud, so it's always there when you come back</li><li>📱 Play on any device and pick up right where you left off</li><li>💾 Menu shows whether your progress is saved</li></ul></div><div class="wn"><b>Version 2.0 — The Singing Update 🎶</b><ul>
 <li>🎶 Call new mermaids by having two sing a duet at the Singing Summit</li>
 <li>🌈 73 mermaids to find — mix 8 colors, plus rares, seasonal specials and golden Gilded mermaids</li>
 <li>💖 Every mermaid has 4 wishes — make them all come true to see her ecstatic</li>
