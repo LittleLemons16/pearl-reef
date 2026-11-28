@@ -184,7 +184,7 @@ textarea{width:100%;height:90px;border-radius:12px;border:2px solid #9ccbe8;padd
 <script>
 'use strict';
 /* ===================== BASICS ===================== */
-const VERSION='2.4.1';
+const VERSION='2.4.2';
 const SAVE_KEY='pearlreef_save_v2';
 const $=s=>document.querySelector(s);
 const now=()=>Date.now();
@@ -686,13 +686,15 @@ function finishExplore(i){const ex=S.ex[i];if(!ex||now()<ex.end)return;const m=S
   if(Math.random()<e.pearl){const p=e.id==='long'?2:1;S.pearls+=p;found.push(p+' 💎')}
   if(Math.random()<e.friend&&S.arr.length<arrSlots()){const pool=STD.filter(k=>MER[k].r<=6);const t2=pickR(pool);S.arr.push({type:t2,end:now()+60000});found.push('a new friend: '+MER[t2].name+'! 🧜‍♀️')}
   addXP(20*e.m);stAdd('exploresDone');SFX.lvl();return{m,found}}
-function claimExplores(){const out=[];for(let i=S.ex.length-1;i>=0;i--){if(now()>=S.ex[i].end){const r=finishExplore(i);if(r)out.push(r)}}if(out.length)openModal('Explorers are back! 🧭',()=>out.map(r=>`<div class="row"><img src="${portrait(r.m.type)}"><div class="info"><div class="t">${MER[r.m.type].name} found:</div><div class="s">${r.found.join('<br>')}</div></div></div>`).join('')+`<button class="btn wide y" data-a="close">Wonderful! 💖</button>`);if(RV)updRV()}
+function claimExplores(auto){const out=[];for(let i=S.ex.length-1;i>=0;i--){if(now()>=S.ex[i].end){const r=finishExplore(i);if(r)out.push(r)}}if(!out.length)return;save();
+  const html=()=>out.map(r=>`<div class="row"><img src="${portrait(r.m.type)}"><div class="info"><div class="t">${MER[r.m.type].name} is home! She found:</div><div class="s">${r.found.join('<br>')}</div></div></div>`).join('')+`<button class="btn wide y" data-a="close">Wonderful! 💖</button>`;
+  if(auto&&panel){out.forEach(r=>toast(`🧭 ${MER[r.m.type].name} is home with ${r.found.join(', ')}!`,'gold'))}else openModal(out.length>1?'Explorers are home! 🧭':'Explorer is home! 🧭',html);if(RV)updRV();updHud()}
 function giveTrinket(m){if(m.tk)return;if(!(S.bag.tk[m.tkid]>0)){toast('You don\'t have that trinket yet','bad');return}S.bag.tk[m.tkid]--;m.tk=true;stAdd('gifts');addXP(15);SFX.magic();toast(`💝 ${MER[m.type].name} loves her ${TK[m.tkid].n}!`,'good');rerender()}
 function rerollPrefs(m){const c=rerollCost(m);if(!pay(0,c))return;const had=m.tk?m.tkid:null;rollPrefs(m);if(had){S.bag.tk[had]=(S.bag.tk[had]||0)+1}stAdd('rerolls');SFX.magic();toast('🔮 Her wishes have changed!','good');rerender()}
 function rerollCost(m){const d=MER[m.type];return isSp(d)?10:Math.max(2,Math.ceil(d.r/2)+1)}
 function placeDecor(ri,k,id){const rm=S.realms[ri];if(id&&!(S.bag.decor[id]>0))return;const old=rm.decor[k];if(old)S.bag.decor[old]=(S.bag.decor[old]||0)+1;rm.decor[k]=id||null;if(id){S.bag.decor[id]--;stAdd('decorPlaced');addXP(5)}SFX.pop();updRV();rerender()}
 function speedUp(kind,i){let end;if(kind==='song')end=S.song.end;else if(kind==='gsong')end=S.gsong.end;else if(kind==='arr')end=S.arr[i].end;else end=S.ex[i].end;const c=spCost((end-now())/1000);if(!pay(0,c))return;const n=now()-1;
-  if(kind==='song')S.song.end=n;else if(kind==='gsong')S.gsong.end=n;else if(kind==='arr')S.arr[i].end=n;else S.ex[i].end=n;stAdd('speedups');SFX.magic();rerender()}
+  if(kind==='song')S.song.end=n;else if(kind==='gsong')S.gsong.end=n;else if(kind==='arr')S.arr[i].end=n;else S.ex[i].end=n;stAdd('speedups');SFX.magic();rerender();if(kind==='ex')setTimeout(()=>claimExplores(false),50)}
 function dailyReady(){return now()-(S.daily||0)>=20*3600*1000}
 function claimDaily(){if(!dailyReady())return;const gap=now()-(S.daily||0);S.streak=gap<48*3600*1000?(S.streak||0)+1:1;S.daily=now();const day=((S.streak-1)%7)+1;const coins=200*S.lvl*day,pearls=day===7?5:day%3===0?2:1;S.coins+=coins;S.pearls+=pearls;
   const id=pickR(DECOR.filter(d=>d.r===(day>=5?1:0))).id;S.bag.decor[id]=(S.bag.decor[id]||0)+1;SFX.lvl();stAdd('daily');toast(`🎁 Day ${day} gift: ${fmt(coins)} 🪙 ${pearls} 💎 ${DEC[id].e}`,'gold');rerender()}
@@ -937,7 +939,7 @@ function howtoHTML(){return`<div class="wn"><ul>
 <li>✨ <b>Rares & limited editions</b> — some only answer at night, in the morning or during a season. Check hints in the Mermaid Book.</li>
 <li>👑 <b>Gilded Summit</b> — the final challenge: 9 three-star realms and 45 mermaids.</li>
 <li>🖐️ Drag to look around, pinch or scroll to zoom.</li></ul></div>`}
-function wnHTML(){return`<div class="wn"><b>Version 2.4 — True Beauties 🌺</b><ul><li>🧜‍♀️ Mermaids look more lifelike with graceful, natural proportions</li><li>💄 Softly shaded faces, natural eyes and fuller lips</li><li>💇‍♀️ Silky hair with flowing strands</li></ul></div><div class="wn"><b>Version 2.3 — Mermaid Makeover 💄</b><ul><li>✨ Every mermaid has a brand-new look with pretty eyes and flowing hair</li><li>👑 Each one has her own hairstyle, crown, flowers or pearls</li><li>🧜‍♀️ Longer, shimmering tails with big flowing fins</li><li>💖 Close-up portraits so you can see every face</li></ul></div><div class="wn"><b>Version 2.2 — Always Up to Date ✨</b><ul><li>✨ New updates arrive by themselves — just open the game</li><li>💾 Everything you do is saved the moment you do it</li><li>🛟 An extra safety copy keeps your kingdom safe if anything goes wrong</li></ul></div><div class="wn"><b>Version 2.1 — Safe & Sound ☁️</b><ul><li>☁️ Your kingdom now saves to the cloud, so it's always there when you come back</li><li>📱 Play on any device and pick up right where you left off</li><li>💾 Menu shows whether your progress is saved</li></ul></div><div class="wn"><b>Version 2.0 — The Singing Update 🎶</b><ul>
+function wnHTML(){return`<div class="wn"><b>Version 2.4.2 — Welcome Home 🧭</b><ul><li>🧭 Exploring mermaids now swim home by themselves the moment their trip ends</li><li>🎁 Their treasure pops up right away — no extra taps needed</li></ul></div><div class="wn"><b>Version 2.4 — True Beauties 🌺</b><ul><li>🧜‍♀️ Mermaids look more lifelike with graceful, natural proportions</li><li>💄 Softly shaded faces, natural eyes and fuller lips</li><li>💇‍♀️ Silky hair with flowing strands</li></ul></div><div class="wn"><b>Version 2.3 — Mermaid Makeover 💄</b><ul><li>✨ Every mermaid has a brand-new look with pretty eyes and flowing hair</li><li>👑 Each one has her own hairstyle, crown, flowers or pearls</li><li>🧜‍♀️ Longer, shimmering tails with big flowing fins</li><li>💖 Close-up portraits so you can see every face</li></ul></div><div class="wn"><b>Version 2.2 — Always Up to Date ✨</b><ul><li>✨ New updates arrive by themselves — just open the game</li><li>💾 Everything you do is saved the moment you do it</li><li>🛟 An extra safety copy keeps your kingdom safe if anything goes wrong</li></ul></div><div class="wn"><b>Version 2.1 — Safe & Sound ☁️</b><ul><li>☁️ Your kingdom now saves to the cloud, so it's always there when you come back</li><li>📱 Play on any device and pick up right where you left off</li><li>💾 Menu shows whether your progress is saved</li></ul></div><div class="wn"><b>Version 2.0 — The Singing Update 🎶</b><ul>
 <li>🎶 Call new mermaids by having two sing a duet at the Singing Summit</li>
 <li>🌈 73 mermaids to find — mix 8 colors, plus rares, seasonal specials and golden Gilded mermaids</li>
 <li>💖 Every mermaid has 4 wishes — make them all come true to see her ecstatic</li>
@@ -955,12 +957,12 @@ function updHud(){if(!S)return;$('#hCoins').textContent=fmt(S.coins);$('#hPearls
   const a=activeQ(),tip=$('#questTip');if(a.length&&!RV){tip.classList.add('on');tip.innerHTML=(Q[a[0]][1]()?'🏆 <b>Done!</b> ':'📜 ')+Q[a[0]][0]}else tip.classList.remove('on')}
 function accrue(dt){for(const ri of ownedRealms()){const rm=S.realms[ri],cap=CHEST[REALMS[ri].t];rm.coins=Math.min(cap,rm.coins+realmRate(ri)*dt);
   if(stars(ri)===3&&rm.pearls<3){rm.pt+=dt;while(rm.pt>=PEARL_EVERY&&rm.pearls<3){rm.pt-=PEARL_EVERY;rm.pearls++}}}}
-let cloudT=0,last=performance.now(),hudT=0,saveT=0,exT=0,exNotified=new Set();
+let cloudT=0,last=performance.now(),hudT=0,saveT=0,exT=0;
 function loop(ts){const dt=Math.min(.1,(ts-last)/1000);last=ts;const t=ts/1000;
   if(S){accrue(dt);if(RV)drawRV(t,dt);else drawWorld(t,dt);
     hudT+=dt;if(hudT>.35){hudT=0;updHud();if(RV)updRV();
       if(panel){let need=false;document.querySelectorAll('#mbody [data-end]').forEach(el=>{const left=+el.dataset.end-now();if(left<=0){if(!el.dataset.done){el.dataset.done=1;need=true}}else el.textContent=fmtT(left)});if(need)renderPanel()}}
-    exT+=dt;if(exT>2){exT=0;for(const e of S.ex)if(now()>=e.end&&!exNotified.has(e.end+'_'+e.m)){exNotified.add(e.end+'_'+e.m);const m=S.m.find(x=>x.id===e.m);if(m)toast(`🧭 ${MER[m.type].name} is back from exploring! Open 🎒 Treasures`,'good')}}
+    exT+=dt;if(exT>1){exT=0;if(S.ex.some(e=>now()>=e.end))claimExplores(true)}
     saveT+=dt;if(saveT>5){saveT=0;save();cloudT=(cloudT||0)+1;if(cloudT>=3){cloudT=0;cloudSave()}}}
   requestAnimationFrame(loop)}
 function applyOffline(){const el=(now()-S.last)/1000;if(el<30)return;const before={};let earned=0;
